@@ -328,6 +328,8 @@
       }
     }
     startCapture() {
+      if (this.captureTimer)
+        return this.message("Finish the active gesture capture first.");
       try {
         this.api.stop();
         const sample = this.api.sample();
@@ -348,7 +350,11 @@
             r.position,
             r.gate,
           ]);
-          if (this.rows.length >= 74) this.finishCapture();
+          if (
+            this.rows.length >= 74 ||
+            performance.now() - this.captureStart >= 6000
+          )
+            this.finishCapture();
         };
         tick();
         this.captureTimer = setInterval(tick, 80);
@@ -393,6 +399,7 @@
         this.$("lab-key").append(o);
       }
       this.$("lab-open").onclick = () => {
+        if (this.captureTimer) return this.finishCapture();
         this.api.prepare?.();
         this.$("lab-dialog").showModal();
       };
