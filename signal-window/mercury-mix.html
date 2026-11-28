@@ -13,6 +13,8 @@
     <script src="/mix/assets/mercury-mix-monitor.js" defer></script>
     <script src="/mix/assets/mercury-mix-moves.js" defer></script>
     <script src="/mix/assets/mercury-mix-sampler.js" defer></script>
+    <script src="/mix/assets/mercury-mix-lab.js" defer></script>
+    <script src="/mix/assets/mercury-mix-outputs.js" defer></script>
     <script src="/mix/assets/mercury-mix.js" defer></script>
   </head>
   <body class="compact-console">
@@ -127,11 +129,16 @@
                 step=".05"
                 value="1"
               /><output id="move-pace-value">Natural · 1×</output></label
-            ><button id="stop-moves">Stop moves</button>
+            ><button id="stop-moves">Stop moves</button
+            ><button id="lab-open">Scratch Lab</button>
           </div>
           <p id="move-status" role="status">
             Tap a move; hold to repeat. Mark sound chooses its cue.
           </p>
+          <div id="lab-capture-bar" hidden>
+            Recording gesture · up to 6 seconds
+            <button id="lab-capture-stop">Finish gesture</button>
+          </div>
           <div id="move-pads" class="move-pads"></div>
         </section>
         <section class="samples-panel" aria-label="Sample pads">
@@ -227,6 +234,27 @@
             step=".01"
             value=".8" /></label
         ><button id="mute" class="wide">Mute output</button>
+        <section class="output-devices" aria-label="Audio outputs">
+          <h3>MAIN OUT / CUE OUT</h3>
+          <label
+            >MAIN OUT<select id="main-device">
+              <option value="">System default</option>
+            </select></label
+          >
+          <button id="choose-main">Choose main output…</button
+          ><button id="test-main">Test MAIN</button>
+          <label
+            >CUE OUT<select id="cue-device">
+              <option value="">Off / normal preview</option>
+            </select></label
+          >
+          <button id="test-cue">Test CUE</button
+          ><button id="outputs-refresh">Refresh devices</button>
+          <p id="outputs-status" role="status">
+            Device selection depends on browser support. AirPlay appears only
+            when exposed by the browser.
+          </p>
+        </section>
         <div class="mixer-rule"></div>
         <section class="headphone-panel" aria-label="Headphones and preview">
           <div class="section-title">HEADPHONES / PREVIEW</div>
@@ -360,6 +388,117 @@
         <div id="tracks" class="tracks"></div>
         <button id="more" hidden>Show more tracks</button>
       </section>
+    </dialog>
+    <dialog id="lab-dialog" class="utility-dialog scratch-lab">
+      <form method="dialog">
+        <button class="dialog-close">Close Scratch Lab</button>
+      </form>
+      <h2>Scratch Lab</h2>
+      <p>
+        Record motion + fader cuts. Edit a built-in, then save your own copy.
+      </p>
+      <div class="lab-toolbar">
+        <label>Preset<select id="lab-preset"></select></label
+        ><button id="lab-new">New move</button
+        ><button id="lab-duplicate">Save a copy</button
+        ><button id="lab-delete">Remove custom</button>
+      </div>
+      <div class="lab-toolbar">
+        <label>Name<input id="lab-name" maxlength="80" /></label
+        ><label
+          >Scratch key<select id="lab-key">
+            <option value="">Unassigned</option>
+          </select></label
+        >
+      </div>
+      <h3>Record motion · bottom = cue, top = end of sound</h3>
+      <svg
+        id="lab-motion"
+        viewBox="0 0 600 160"
+        role="img"
+        aria-label="Record motion editor; drag points or edit the table"
+      ></svg>
+      <h3>Fader · bottom = closed, top = open</h3>
+      <svg
+        id="lab-gate"
+        viewBox="0 0 600 160"
+        role="img"
+        aria-label="Fader envelope editor; drag points or edit the table"
+      ></svg>
+      <div class="lab-toolbar">
+        <label
+          >Timing<select id="lab-timing">
+            <option value="beats">BPM synchronized</option>
+            <option value="free">Free seconds</option>
+          </select></label
+        ><label
+          >Beats<input
+            id="lab-beats"
+            type="number"
+            min=".25"
+            max="8"
+            step=".25"
+            value="1" /></label
+        ><label
+          >Seconds<input
+            id="lab-seconds"
+            type="number"
+            min=".1"
+            max="12"
+            step=".1"
+            value="1"
+        /></label>
+      </div>
+      <div class="lab-toolbar">
+        <label><input id="lab-loop" type="checkbox" />Loop audition</label
+        ><label><input id="lab-live" type="checkbox" />Audition edits</label
+        ><label
+          ><input id="lab-restore" type="checkbox" checked />Rejoin running
+          timeline</label
+        >
+      </div>
+      <div class="lab-toolbar">
+        <button id="lab-play">Audition move</button
+        ><button id="lab-stop">Stop audition</button
+        ><button id="lab-add">Add point</button
+        ><button id="lab-save">Save move</button>
+      </div>
+      <details>
+        <summary>Edit precise points</summary>
+        <div class="lab-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Time 0–1</th>
+                <th>Position 0–1</th>
+                <th>Fader 0–1</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="lab-points"></tbody>
+          </table>
+        </div>
+      </details>
+      <div class="lab-toolbar">
+        <button id="lab-record">Record platter + fader</button
+        ><button id="lab-export">Export custom bank</button
+        ><label class="file-button"
+          >Import moves<input
+            type="file"
+            id="lab-import"
+            accept=".json,application/json"
+            hidden
+        /></label>
+      </div>
+      <p>
+        Gesture recording closes this panel so you can work the selected platter
+        and crossfader. Use a short sound window. Finish with the capture
+        button; then refine the sketch here.
+      </p>
+      <p id="lab-status" role="status">
+        Click a graph to add a point; drag to shape it. Fader levels hold until
+        the next point. Custom moves are saved in this browser.
+      </p>
     </dialog>
     <dialog id="help">
       <form method="dialog">

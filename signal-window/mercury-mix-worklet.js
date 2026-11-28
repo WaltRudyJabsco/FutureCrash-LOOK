@@ -178,6 +178,7 @@ class MercuryDeck extends AudioWorkletProcessor {
       age: 0,
       segment: 0,
       original: this.pos,
+      restore: m.restore !== false,
       release: false,
     };
     this.gestureGate = 0;
@@ -186,14 +187,16 @@ class MercuryDeck extends AudioWorkletProcessor {
   finishGesture() {
     const g = this.gesture;
     if (!g) return;
-    this.pos = this.playing
-      ? this.wrap(
-          g.original +
-            ((g.age * this.sourceRate) / sampleRate) *
-              this.rate *
-              this.direction,
-        )
-      : g.cue;
+    this.pos = !g.restore
+      ? this.pos
+      : this.playing
+        ? this.wrap(
+            g.original +
+              ((g.age * this.sourceRate) / sampleRate) *
+                this.rate *
+                this.direction,
+          )
+        : g.cue;
     this.pos = Math.max(0, Math.min((this.left?.length || 1) - 1, this.pos));
     this.gesture = null;
     this.port.postMessage({ type: "gesture-end", token: g.token });

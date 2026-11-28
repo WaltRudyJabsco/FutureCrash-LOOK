@@ -1194,7 +1194,7 @@ class CrateAudition {
       const sink = this.destination();
       if (sink && typeof this.media.setSinkId !== "function")
         throw new Error(
-          "This browser cannot route the crate preview to headphones.",
+          "This browser cannot route the crate preview to the selected output.",
         );
       if (
         typeof this.media.setSinkId === "function" &&
@@ -1274,7 +1274,9 @@ const crateAudition = new CrateAudition(
         : crateAudition.media.paused
           ? "Preview paused"
           : "Preview · " +
-            crateAudition.outputName +
+            (audio.headphones?.mode === "separate"
+              ? "headphones"
+              : "main output") +
             " · outside the recorded mix";
     document.querySelectorAll("[data-crate-preview]").forEach((button) => {
       const active =
@@ -1295,7 +1297,9 @@ const crateAudition = new CrateAudition(
   () =>
     audio.headphones?.mode === "separate"
       ? audio.headphones.player.sinkId || ""
-      : "",
+      : typeof audio.ctx?.sinkId === "string"
+        ? audio.ctx.sinkId
+        : "",
 );
 async function syncCratePreviewOutput() {
   try {
@@ -1320,6 +1324,7 @@ $("library-open").onclick = openCrate;
 $("mixer-open").onclick = () => {
   clearGestures();
   $("mixer-dialog").showModal();
+  outputs.refresh().catch((error) => outputs.message(error.message));
 };
 $("crate-albums").onclick = () => {
   crateMode = "albums";
@@ -1854,6 +1859,7 @@ async function startMove(move, key) {
       token: current.token,
       cue: deck.cue,
       ...phrase,
+      restore: move.restore !== false,
     });
     if (current.released)
       audio.send(deck, "gesture-release", { token: current.token });
@@ -1894,7 +1900,7 @@ for (const move of MercuryMoves.moves) {
   button.onpointerdown = (event) => {
     if (event.button !== 0) return;
     button.setPointerCapture(event.pointerId);
-    startMove(move, move.key);
+    startMove(MercuryMoves.byKey(move.key), move.key);
   };
   button.onpointerup = () => releaseMove(move.key);
   button.onpointercancel = stopMove;
@@ -1903,7 +1909,7 @@ for (const move of MercuryMoves.moves) {
     if (["Enter", " "].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      if (!event.repeat) startMove(move, move.key);
+      if (!event.repeat) startMove(MercuryMoves.byKey(move.key), move.key);
     }
   };
   button.onkeyup = (event) => {
@@ -1915,7 +1921,7 @@ for (const move of MercuryMoves.moves) {
   };
   button.onclick = (event) => {
     if (event.detail === 0) {
-      startMove(move, move.key);
+      startMove(MercuryMoves.byKey(move.key), move.key);
       releaseMove(move.key);
     }
   };
@@ -2158,33 +2164,13 @@ $("cue-route").onchange = async () => {
     $("cue-route").value = "off";
     fail(error);
   }
+  outputs.cue =
+    audio.headphones?.mode === "separate"
+      ? audio.headphones.player.sinkId || ""
+      : "";
+  $("cue-device").value = outputs.cue;
   await syncCratePreviewOutput();
 };
-$("choose-headphones").onclick = async () => {
-  try {
-    // Open directly from the click so the browser retains transient activation.
-    const device = await navigator.mediaDevices.selectAudioOutput();
-    await audio.ensure();
-    await audio.headphones.separate(device, muted);
-    $("cue-route").querySelector('[value="separate"]').disabled = false;
-    $("cue-route").value = "separate";
-    await syncCratePreviewOutput();
-    $("cue-status").textContent =
-      "Cue output: " +
-      (device.label || "Selected device") +
-      ". Main stays on the system output; choose a different physical device for private cueing.";
-  } catch (error) {
-    $("cue-status").textContent =
-      "Output selection was not completed. Use Preview here or a split cable, or try a browser with output selection.";
-  }
-};
-if (
-  !navigator.mediaDevices?.selectAudioOutput ||
-  !("setSinkId" in HTMLMediaElement.prototype)
-) {
-  $("choose-headphones").disabled = true;
-  $("choose-headphones").textContent = "Separate output unavailable here";
-}
 $("sync-all").onclick = () => sync(decks[1]);
 $("swap").onclick = () => {
   $("console").classList.toggle("swapped");
@@ -2274,6 +2260,70 @@ window.addEventListener("pagehide", (event) => {
   pads?.stop();
   audio.headphones?.close();
   audio.ctx?.close();
+});
+const outputs = new MercuryOutputs({
+  ensure: () => audio.ensure(),
+  context: () => audio.ctx,
+  syncPreview: syncCratePreviewOutput,
+  stopPreview: () => crateAudition.stop(),
+  cueBus: () => audio.headphones.level,
+  cue: async (id) => {
+    await audio.ensure();
+    if (id) {
+      await audio.headphones.separate({ deviceId: id }, muted);
+      $("cue-route").querySelector('[value="separate"]').disabled = false;
+      $("cue-route").value = "separate";
+    } else {
+      audio.headphones.route("off", muted);
+      $("cue-route").value = "off";
+    }
+    await syncCratePreviewOutput();
+  },
+});
+const lab = new MercuryLab.ScratchLab({
+  prepare: () => {
+    clearGestures();
+    stopMove();
+  },
+  changed: () => {
+    document.querySelectorAll("#move-pads button").forEach((button, i) => {
+      const move = MercuryMoves.byKey(MercuryMoves.moves[i].key);
+      button.dataset.move = move.id;
+      button.querySelector("strong").textContent = move.name;
+      button.querySelector("small").textContent = move.hint;
+    });
+  },
+  play: async (move, repeat) => {
+    if (!decks[selected].track)
+      throw Error("Load a track on the selected deck first.");
+    await startMove(move, "lab");
+    if (!repeat) releaseMove("lab");
+  },
+  stop: () => {
+    if (activeMove?.key === "lab") stopMove();
+  },
+  sample: (index) => {
+    const deck = decks[index ?? selected];
+    return deck.track
+      ? {
+          deck: deck.index,
+          position: deck.position,
+          gate: D.fader(crossfade, prefs.curve, prefs.hamster)[deck.index],
+        }
+      : null;
+  },
+  mark: (index, cue, span) => {
+    const deck = decks[index];
+    deck.cue = cue;
+    const old = $("move-span").querySelector("[data-recorded]");
+    old?.remove();
+    const option = document.createElement("option");
+    option.dataset.recorded = "true";
+    option.value = Math.min(2, span);
+    option.textContent = "Recorded · " + span.toFixed(2) + "s";
+    $("move-span").append(option);
+    $("move-span").value = option.value;
+  },
 });
 refreshLibrary();
 requestAnimationFrame(animate);
