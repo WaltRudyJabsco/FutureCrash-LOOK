@@ -181,3 +181,31 @@ for (const move of moves) {
 console.log(
   "All 12 smooth plans preserve speed across selection lengths and respect independent pace",
 );
+// Custom gestures may deliberately continue from the scratched position.
+{
+  const deck = new Deck();
+  deck.port.onmessage({
+    data: { type: "load", left: pcm, right: pcm, rate: 48000 },
+  });
+  deck.port.onmessage({ data: { type: "play", value: true } });
+  deck.pos = 24000;
+  deck.startGesture({
+    token: "no-restore",
+    cue: 0,
+    span: 0.1,
+    seconds: 0.2,
+    restore: false,
+    points: [
+      [0, 0, 1],
+      [1, 1, 1],
+    ],
+  });
+  deck.gesture.age = 4800;
+  deck.pos = 1200;
+  deck.finishGesture();
+  assert.equal(
+    deck.pos,
+    1200,
+    "unchecked timeline return retains the scratched location",
+  );
+}

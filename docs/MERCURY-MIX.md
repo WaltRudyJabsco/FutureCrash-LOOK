@@ -198,3 +198,40 @@ crate, or leaving the page stops preview playback. Auditions use the selected se
 Changing that choice also moves a playing preview, without rerouting the main
 mix. Auditions stay outside mix recordings. Browsers without separate output
 selection retain the normal-output preview.
+
+### Scratch Lab
+
+Open **Scratch Lab** beside Stop moves. A score has two linked lanes: record
+position over the selected sound, and the fader level held until the next point.
+The audio engine rounds record acceleration between those control points.
+Click to add points, drag to reshape them, or expand **Edit precise points**.
+Start with any factory move; saving creates a browser-local custom copy. Assign
+one of the existing scratch keys to replace that pad, or leave it unassigned and
+audition from the Lab. Removing the custom move restores the factory key.
+
+**Audition move**, **Loop audition**, and **Audition edits** use the selected
+deck's marked sound and Sound length. Timing can be beat-paced or a fixed number
+of seconds; the global Scratch pace still applies. Intricate beat-paced moves
+may stretch to keep their audible motion natural. **Rejoin running timeline**
+returns a playing deck to where it would have been; untick it to continue from
+the scratched location. Closing the Lab stops its audition.
+
+**Record platter + fader** closes the Lab for a short, roughly six-second
+performance sketch. Manipulate the selected platter and crossfader, then use
+**Finish gesture**. Keep movement inside a two-second source window. Capture
+records control positions, not microphone audio, and can be refined afterward.
+Up to 32 custom moves (80 points each) stay in the current browser. Export/import
+a JSON bank to move them elsewhere; imports arrive without shortcut assignments.
+
+### Main and cue outputs
+
+**Mixer / headphones** includes separate **MAIN OUT** and **CUE OUT** selectors,
+short test tones, and **Refresh devices**. Main uses the audio context's output;
+cue uses its existing separate player. Master and headphone level remain
+independent, and crate preview follows cue when enabled, otherwise MAIN.
+No test tone enters the master recording. Device changes refresh the list
+without polling. A disconnected MAIN returns to the system default; a missing
+CUE stops cue and crate preview. Output authorization stays with the browser;
+no microphone access is requested. Unsupported controls are disabled while
+system-output playback remains available. AirPlay appears only if the browser
+exposes it as an output device. Device choices are session-local.

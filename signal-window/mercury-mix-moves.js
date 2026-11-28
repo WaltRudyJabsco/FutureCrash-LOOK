@@ -196,7 +196,7 @@
     return peak;
   }
   function plan(move, span, tempo, pace = 1) {
-    span = Math.max(0.001, Math.min(1, Number(span) || REFERENCE_SPAN));
+    span = Math.max(0.001, Math.min(2, Number(span) || REFERENCE_SPAN));
     tempo = Math.max(40, Math.min(400, Number(tempo) || 120));
     pace = Math.max(0.5, Math.min(1.5, Number(pace) || 1));
     const points = smoothPoints(move.points);
@@ -208,15 +208,28 @@
     return {
       points,
       span,
-      seconds: Math.max(0.1, Math.max(beatSeconds, motionSeconds) / pace),
+      seconds: Math.max(
+        0.1,
+        Math.min(
+          30,
+          move.seconds
+            ? move.seconds / pace
+            : Math.max(beatSeconds, motionSeconds) / pace,
+        ),
+      ),
     };
   }
   root.MercuryMoves = {
     moves,
+    custom: [],
     plan,
     peakRate,
     smoothPoints,
-    byKey: (key) => moves.find((move) => move.key === key),
-    byId: (id) => moves.find((move) => move.id === id),
+    byKey: (key) =>
+      root.MercuryMoves.custom.find((move) => move.key === key) ||
+      moves.find((move) => move.key === key),
+    byId: (id) =>
+      root.MercuryMoves.custom.find((move) => move.id === id) ||
+      moves.find((move) => move.id === id),
   };
 })(globalThis);
