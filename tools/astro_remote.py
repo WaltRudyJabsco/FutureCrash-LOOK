@@ -33,10 +33,10 @@ def listen():
             mask = int.from_bytes(data,"little")
             pressed = mask & ~previous
             previous = mask
-            if pressed not in (8,16):
+            if pressed not in (8,16,32):
                 continue
             try:
-                action = "next"
+                action = "prev" if pressed == 32 else "next"
                 if pressed == 8:
                     state = command()
                     action = "pause" if state["state"] == "playing" else "play"
