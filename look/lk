@@ -20376,6 +20376,9 @@ def _media_playlist_command(args):
 def _media_control_session(action):
     session=_media_session()
     alive=_media_mpv_alive()
+    if alive and action in {"play","toggle","next","prev"} and _media_mpv_property("idle-active") is True:
+        # An idle IPC worker has no current track. Reload the saved queue below.
+        alive=False
     if action in {"play","toggle"} and not alive:
         if session and session.get("queue"):
             return _media_launch_session(session)
