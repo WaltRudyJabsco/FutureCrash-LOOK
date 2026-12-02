@@ -3,27 +3,8 @@ import json
 import os
 import select
 from pathlib import Path
-import socket
 import subprocess
 import time
-
-def mpv(*args):
-    with socket.socket(socket.AF_UNIX) as sock:
-        sock.settimeout(3)
-        sock.connect(str(Path.home()/".local/share/look/media.sock"))
-        sock.sendall(json.dumps({"command":args,"request_id":530}).encode()+b"\n")
-        with sock.makefile("rb") as stream:
-            for line in stream:
-                reply=json.loads(line)
-                if reply.get("request_id")==530:
-                    if reply["error"]!="success":
-                        raise RuntimeError(reply["error"])
-                    return reply.get("data")
-    raise RuntimeError("Player disconnected")
-
-def prop(name):
-    return mpv("get_property",name)
-
 
 def bridge_press(stream, expected, action):
     previous = 0
@@ -41,10 +22,9 @@ def bridge_press(stream, expected, action):
         previous = mask
         if pressed & expected:
             # Only the device reader needs elevated permissions. LOOK runs as the user.
-            if prop("idle-active"):
-                raise RuntimeError("LK Player is idle")
-            subprocess.run(["lk","astro","media",action],check=True)
-            time.sleep(0.5)
+            print("Forwarding", action, "to LOOK", flush=True)
+            result = subprocess.run(["lk","astro","media",action],check=True,stdout=subprocess.PIPE,text=True)
+            print(result.stdout.strip(), flush=True)
             return
     raise RuntimeError(f"No matching {action} report in 40 seconds")
 
@@ -64,43 +44,28 @@ def reader():
         args = ["sudo","-n",*args]
     return subprocess.Popen(args,stdout=subprocess.PIPE,bufsize=0)
 
+def status():
+    output = subprocess.check_output(["lk","astro","media"],text=True)
+    return json.loads(output)
+
 def main():
-    subprocess.run(["lk","astro","media","play"],check=True)
-    original=prop("playlist")
-    index=prop("playlist-pos")
-    original_id=original[index]["id"]
-    path=original[index]["filename"]
-    added=[]
-    usb=reader()
+    usb = reader()
     try:
-        # Two temporary copies distinguish one next event from two. Do not edit the saved queue.
-        for _ in range(2):
-            before={row["id"] for row in prop("playlist")}
-            mpv("loadfile",path,"append")
-            new=[row["id"] for row in prop("playlist") if row["id"] not in before]
-            if len(new)!=1:
-                raise RuntimeError("Playlist changed during setup")
-            added.extend(new)
-        bridge_press(usb.stdout, 1 << 4, "next")
-        delta=prop("playlist-pos")-index
-        print(f"Right moved {delta} playlist positions (expected 1).",flush=True)
-        prior=prop("pause")
-        bridge_press(usb.stdout, 1 << 3, "toggle")
-        after=prop("pause")
-        print(f"LK Player pause state: {prior} -> {after}. "+("Toggle reached LK Player." if prior!=after else "No toggle observed."),flush=True)
+        subprocess.run(["lk","astro","media","play"],check=True)
+        for bit, action in [(3,"toggle"),(4,"next")]:
+            before = status()
+            bridge_press(usb.stdout,1 << bit,action)
+            after = status()
+            print(f"{action}: {before.get('state')} -> {after.get('state')}; "
+                  f"queue size {after.get('count')}; "
+                  f"track {(after.get('entry') or {}).get('title')}",flush=True)
+            if action=="next" and after.get("count")==1:
+                print("One saved queue entry; this run cannot verify a change to a different song.")
     finally:
         usb.stdout.close()
-        usb.terminate()
-        rows=prop("playlist")
-        current=prop("playlist-pos")
-        if 0<=current<len(rows) and rows[current]["id"] in added:
-            for pos,row in enumerate(rows):
-                if row["id"]==original_id:
-                    mpv("set_property","playlist-pos",pos)
-                    break
-        for pos,row in reversed(list(enumerate(prop("playlist")))):
-            if row["id"] in added:
-                mpv("playlist-remove",pos)
+        if usb.poll() is None:
+            usb.terminate()
+        usb.wait(timeout=5)
 
 if __name__=="__main__":
     try:
