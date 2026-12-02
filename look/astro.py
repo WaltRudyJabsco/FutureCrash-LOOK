@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 import uuid
 
@@ -19,8 +20,17 @@ SLOT = 60000
 def fetch(url, payload=None, client=None):
     req = urllib.request.Request(url, data=None if payload is None else json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"})
-    with (client or urllib.request.build_opener()).open(req, timeout=10) as response:
-        result = json.load(response)
+    try:
+        with (client or urllib.request.build_opener()).open(req, timeout=10) as response:
+            result = json.load(response)
+    except urllib.error.HTTPError as exc:
+        with exc:
+            body = exc.read(8192)
+        try:
+            detail = json.loads(body).get("error") or exc.reason
+        except (ValueError, AttributeError):
+            detail = exc.reason
+        raise ValueError(f"HTTP {exc.code}: {detail}") from exc
     if result.get("error"):
         raise ValueError(result["error"])
     return result
