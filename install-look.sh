@@ -457,6 +457,8 @@ install_file "$ROOT/look/animation_tv.py" "$HOME/.local/share/look/animation_tv.
 install_file "$ROOT/look/animation_gui.py" "$HOME/.local/share/look/animation_gui.py"
 install_file "$ROOT/look/saver_gui.py" "$HOME/.local/share/look/saver_gui.py"
 install_file "$ROOT/look/player_visuals.py" "$HOME/.local/share/look/player_visuals.py"
+install_file "$ROOT/look/astro.py" "$HOME/.local/share/look/astro.py"
+install_file "$ROOT/look/astro_render.py" "$HOME/.local/share/look/astro_render.py"
 install_file "$ROOT/look/terminal_style.py" "$HOME/.local/share/look/terminal_style.py"
 install_file "$ROOT/look/media_watch.py" "$HOME/.local/share/look/media_watch.py"
 install_file "$ROOT/look/file_catalog.py" "$HOME/.local/share/look/file_catalog.py"
