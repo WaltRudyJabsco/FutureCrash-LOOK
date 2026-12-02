@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 import urllib.request
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 LOOK = Path.home()/".local/share/look"
 sys.path.insert(0, str(LOOK))
@@ -42,7 +42,7 @@ def unlocked():
         raise ValueError("LOOK curtain is covered")
 
 
-def press(stream, seconds):
+def press(stream, seconds, mask=8):
     end = time.monotonic()+seconds
     while time.monotonic()<end:
         unlocked()
@@ -50,7 +50,7 @@ def press(stream, seconds):
             data = stream.read(2)
             if len(data)!=2:
                 raise OSError("AstroToo disconnected")
-            if data==b"\x08\x00":
+            if int.from_bytes(data,"little")==mask:
                 return True
     return False
 
@@ -69,7 +69,7 @@ def voice_controls():
             subprocess.run(ctl+["start",unit],check=True)
 
 
-def main():
+def main(model=None, back=None):
     source, sink = mic(), astro.sink()
     speech = shutil.which("espeak-ng") or shutil.which("espeak")
     if not speech:
@@ -80,18 +80,20 @@ def main():
         raise ValueError("Albert LO must be online in Signal Window")
     unlocked()
     print("Preparing local English speech recognition (first use downloads base.en)…",flush=True)
-    model = WhisperModel("base.en",device="cpu",compute_type="int8")
+    model = model or WhisperModel("base.en",device="cpu",compute_type="int8")
     with tempfile.TemporaryDirectory() as temp:
         recording = Path(temp)/"question.wav"
-        with voice_controls(), hid() as stream:
+        with (voice_controls() if back is None else nullcontext()), hid() as stream:
             print("Tap PLAY/PAUSE to speak (waiting 60 seconds).",flush=True)
-            if not press(stream,60):
+            if back is None and not press(stream,60):
                 return
+            if back is not None:
+                subprocess.run(["paplay","--device",sink,"--volume=20000","/usr/share/sounds/freedesktop/stereo/message.oga"],check=True)
             proc = subprocess.Popen(["parecord","--device",source,"--rate=16000","--channels=1",
                                      "--format=s16le","--file-format=wav",str(recording)])
             try:
                 print("Listening. Tap PLAY/PAUSE again to finish, or speak for up to 20 seconds.",flush=True)
-                press(stream,20)
+                press(stream,20,back or 8)
             finally:
                 if proc.poll() is None:
                     proc.send_signal(signal.SIGINT)
@@ -101,7 +103,8 @@ def main():
         question = " ".join(s.text.strip() for s in segments).strip()
         if not question:
             raise ValueError("No speech detected from the AstroToo mic")
-        print("Heard:",question,flush=True)
+        if back is None:
+            print("Heard:",question,flush=True)
         unlocked()
         payload = dict(text=question,session="astro-voice",visual=False,files=[])
         req = urllib.request.Request("http://localhost:7331/api/chat",json.dumps(payload).encode(),
@@ -111,7 +114,8 @@ def main():
         if answer.get("error") or not answer.get("text"):
             raise ValueError(answer.get("error") or "Signal Window returned no reply")
         unlocked()
-        print("Albert:",answer["text"],flush=True)
+        if back is None:
+            print("Albert:",answer["text"],flush=True)
         wav = Path(temp)/"reply.wav"
         subprocess.run([speech,"--stdin","-w",str(wav)],input=answer["text"],text=True,check=True)
         unlocked()
@@ -120,6 +124,21 @@ def main():
 
 if __name__=="__main__":
     try:
-        main()
+        if "--back-service" in sys.argv:
+            back=json.loads((Path.home()/".config/look/astro-voice-button.json").read_text())["mask"]
+            if back < 64 or back > 32768 or back & (back-1):
+                raise ValueError("Invalid Back calibration")
+            model=WhisperModel("base.en",device="cpu",compute_type="int8")
+            while True:
+                with hid() as stream:
+                    while True:
+                        data=stream.read(2)
+                        if len(data)!=2:
+                            raise OSError("AstroToo disconnected")
+                        if int.from_bytes(data,"little")==back:
+                            break
+                main(model,back)
+        else:
+            main()
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:
         sys.exit(f"Astro voice: {exc}")
