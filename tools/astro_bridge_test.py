@@ -8,7 +8,8 @@ import time
 
 def bridge_press(stream, expected, action):
     previous = 0
-    print(f"Press {action.upper()} once on the AstroToo now.", flush=True)
+    label = "the same play/pause gesture that produced 08 00" if action == "toggle" else "joystick RIGHT"
+    print(f"Press {label} once now.", flush=True)
     deadline = time.monotonic() + 40
     while time.monotonic() < deadline:
         if not select.select([stream], [], [], max(0, deadline-time.monotonic()))[0]:
@@ -22,6 +23,10 @@ def bridge_press(stream, expected, action):
         previous = mask
         if pressed & expected:
             # Only the device reader needs elevated permissions. LOOK runs as the user.
+            if action == "toggle":
+                current = status()
+                action = "pause" if current.get("state") == "playing" else "play"
+                print("Playback before press:",current.get("state"),flush=True)
             print("Forwarding", action, "to LOOK", flush=True)
             result = subprocess.run(["lk","astro","media",action],check=True,stdout=subprocess.PIPE,text=True)
             print(result.stdout.strip(), flush=True)
