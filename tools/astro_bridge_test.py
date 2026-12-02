@@ -56,7 +56,18 @@ def status():
 def main():
     usb = reader()
     try:
+        state = status()
+        if state.get("state") == "stopped" and state.get("count",0) > 0:
+            # Older LOOK builds can leave an empty mpv worker alive after EOF.
+            subprocess.run(["lk","astro","media","stop"],check=True)
         subprocess.run(["lk","astro","media","play"],check=True)
+        for _ in range(12):
+            state = status()
+            if state.get("active") and state.get("state") == "playing":
+                break
+            time.sleep(0.25)
+        else:
+            raise RuntimeError("Playback did not start; no button test was run. State: "+str(state.get("state")))
         for bit, action in [(3,"toggle"),(4,"next")]:
             before = status()
             bridge_press(usb.stdout,1 << bit,action)
