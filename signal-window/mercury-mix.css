@@ -2395,3 +2395,15 @@ body {
   touch-action: none;
   cursor: crosshair;
 }
+#midi-dialog > label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+#midi-dialog select {
+  min-width: 0;
+  max-width: 100%;
+}
+#midi-dialog > label select {
+  flex: 1;
+}

@@ -15,6 +15,7 @@
     <script src="/mix/assets/mercury-mix-sampler.js" defer></script>
     <script src="/mix/assets/mercury-mix-lab.js" defer></script>
     <script src="/mix/assets/mercury-mix-outputs.js" defer></script>
+    <script src="/mix/assets/mercury-mix-midi.js" defer></script>
     <script src="/mix/assets/mercury-mix.js" defer></script>
   </head>
   <body class="compact-console">
@@ -30,6 +31,7 @@
         ><button id="demo">Demo set</button
         ><button id="library-open">Record crate</button
         ><button id="mixer-open">Mixer / headphones</button
+        ><button id="midi-open">MIDI</button
         ><button id="moves-shortcut">Pads ↓</button
         ><button id="controls">Controls</button
         ><button id="fullscreen" aria-label="Toggle full screen">
@@ -515,6 +517,45 @@
         Click a graph to add a point; drag to shape it. Fader levels hold until
         the next point. Custom moves are saved in this browser.
       </p>
+    </dialog>
+    <dialog id="midi-dialog" class="utility-dialog">
+      <form method="dialog">
+        <button class="dialog-close">Close MIDI</button>
+      </form>
+      <h2>MIDI Learn</h2>
+      <p>
+        Connect a USB MIDI controller to the computer running this browser.
+        Enable MIDI here, choose its input, then teach a pad or knob.
+      </p>
+      <div class="lab-toolbar">
+        <button id="midi-enable">Enable MIDI</button
+        ><button id="midi-disable">Disable MIDI</button>
+      </div>
+      <label
+        >Controller<select id="midi-input">
+          <option value="">Choose MIDI input</option>
+        </select></label
+      >
+      <div class="lab-toolbar">
+        <label>Action<select id="midi-action"></select></label
+        ><button id="midi-learn">Learn</button
+        ><button id="midi-cancel">Cancel learn</button
+        ><button id="midi-forget">Unlearn action</button>
+      </div>
+      <label
+        ><input id="midi-hold" type="checkbox" />Hold pads to repeat
+        scratches</label
+      >
+      <p>
+        Default: one scratch phrase per hit. Samples always play once. Learn a
+        note for pads, or a MIDI CC for the crossfader. Mappings stay in this
+        browser for this controller; MIDI access stays off until enabled.
+      </p>
+      <p id="midi-status" role="status">
+        MIDI disabled. No controller is required for normal keyboard and touch
+        controls.
+      </p>
+      <ul id="midi-mappings"></ul>
     </dialog>
     <dialog id="help">
       <form method="dialog">
