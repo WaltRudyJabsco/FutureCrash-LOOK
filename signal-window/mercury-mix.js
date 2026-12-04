@@ -14,6 +14,7 @@ const defaults = {
   theme: "night",
   keyboard: "moves",
   pace: 1,
+  feel: 0.03,
 };
 let prefs = readPrefs(),
   selected = 0,
@@ -50,6 +51,10 @@ const decks = [0, 1].map((index) => ({
   dub: false,
   cues: [null, null, null, null],
   cue: 0,
+  scratchSlot: 0,
+  scratchSpans: [null, null, null, null],
+  marked: false,
+  waveView: null,
   loop: null,
   peaks: null,
   nodes: null,
@@ -71,6 +76,9 @@ function readPrefs() {
       theme: p.theme === "paper" ? "paper" : "night",
       keyboard: p.keyboard === "fader" ? "fader" : "moves",
       pace: Number.isFinite(p.pace) ? D.clamp(p.pace, 0.5, 1.5) : 1,
+      feel: Number.isFinite(p.feel)
+        ? D.clamp(p.feel, 0, MercuryMoves.MAX_FEEL)
+        : 0.03,
     };
   } catch {
     return { ...defaults };
@@ -273,6 +281,8 @@ const audio = {
 function selectDeck(index) {
   if (index !== selected) stopMove();
   selected = index;
+  restoreSoundLength(decks[index]);
+  renderScratchMarks();
   $("move-target").textContent =
     "Target: deck " +
     (index ? "B" : "A") +
@@ -311,6 +321,8 @@ function applyPrefs() {
   for (const key of ["hand", "curve", "release"]) $(key).value = prefs[key];
   $("keyboard-mode").value = prefs.keyboard;
   $("move-pace").value = prefs.pace;
+  $("move-feel").value = prefs.feel;
+  $("move-feel-value").textContent = Math.round(prefs.feel * 100) + "%";
   updatePaceLabel();
   $("move-pads").classList.toggle("keys-off", prefs.keyboard !== "moves");
   $("hamster").checked = prefs.hamster;
@@ -477,11 +489,104 @@ function tap(deck) {
     applyRate(deck);
   }
 }
-function hotcue(deck, index, clear = false) {
+function preciseTime(seconds) {
+  return (
+    D.time(seconds) +
+    "." +
+    String(Math.floor((seconds % 1) * 1000)).padStart(3, "0")
+  );
+}
+function restoreSoundLength(deck) {
+  const span = deck.scratchSpans[deck.scratchSlot];
+  if (!Number.isFinite(span)) return;
+  const select = $("move-span");
+  if (![...select.options].some((o) => Number(o.value) === span)) {
+    select.querySelector("[data-mark-length]")?.remove();
+    const o = document.createElement("option");
+    o.dataset.markLength = "true";
+    o.value = span;
+    o.textContent = "Marked · " + span.toFixed(2) + "s";
+    select.append(o);
+  }
+  select.value = [...select.options].find(
+    (option) => Number(option.value) === span,
+  ).value;
+}
+function renderScratchMarks() {
+  const deck = decks[selected];
+  document.querySelectorAll("[data-scratch-mark]").forEach((button) => {
+    const i = Number(button.dataset.scratchMark),
+      cue = deck.cues[i];
+    button.classList.toggle("filled", cue !== null);
+    button.setAttribute("aria-pressed", String(i === deck.scratchSlot));
+    button.setAttribute(
+      "aria-label",
+      "Scratch mark " +
+        (i + 1) +
+        (cue === null ? " empty; save here" : " at " + preciseTime(cue)),
+    );
+    button.title =
+      cue === null
+        ? "Save current position here"
+        : "Select this sound · Shift-click to clear";
+  });
+  const window = D.soundWindow(
+    deck.cue,
+    Number($("move-span").value),
+    deck.duration,
+  );
+  setValue(
+    $("sound-window"),
+    deck.track && deck.marked
+      ? "Mark " +
+          (deck.scratchSlot + 1) +
+          " · " +
+          preciseTime(window.start) +
+          " – " +
+          preciseTime(window.end)
+      : "Mark a sound here, or choose one of four saved spots.",
+  );
+}
+function markSound(deck, seconds) {
   if (!deck.track) return;
-  if (clear) deck.cues[index] = null;
-  else if (deck.cues[index] === null) deck.cues[index] = deck.position;
-  else {
+  if (activeMove?.deck === deck) stopMove();
+  deck.cue = D.clamp(seconds, 0, Math.max(0, deck.duration - 0.01));
+  deck.marked = true;
+  deck.cues[deck.scratchSlot] = deck.cue;
+  deck.scratchSpans[deck.scratchSlot] = Number($("move-span").value);
+  renderCues(deck);
+  renderScratchMarks();
+  draw(deck);
+}
+function scratchMark(deck, index, clear = false) {
+  if (!deck.track) return;
+  if (activeMove?.deck === deck) stopMove();
+  if (clear) {
+    deck.cues[index] = null;
+    deck.scratchSpans[index] = null;
+    if (index === deck.scratchSlot) {
+      deck.marked = false;
+      deck.cue = deck.position;
+    }
+  } else {
+    deck.scratchSlot = index;
+    if (deck.cues[index] === null) markSound(deck, deck.position);
+    else {
+      deck.cue = deck.cues[index];
+      deck.marked = true;
+      restoreSoundLength(deck);
+    }
+  }
+  renderCues(deck);
+  renderScratchMarks();
+  draw(deck);
+}
+function hotcue(deck, index, clear = false) {
+  selectDeck(deck.index);
+  if (!deck.track) return;
+  const saved = deck.cues[index] !== null;
+  scratchMark(deck, index, clear);
+  if (!clear && saved) {
     seek(deck, deck.cues[index]);
     deck.playing = true;
     audio
@@ -489,16 +594,23 @@ function hotcue(deck, index, clear = false) {
       .then(() => audio.send(deck, "play", { value: true }))
       .catch(fail);
   }
-  renderCues(deck);
 }
 function renderCues(deck) {
   deck.ui.querySelectorAll("[data-cue]").forEach((b) => {
     const point = deck.cues[Number(b.dataset.cue)];
     b.classList.toggle("filled", point !== null);
+    b.classList.toggle(
+      "active",
+      deck.marked && Number(b.dataset.cue) === deck.scratchSlot,
+    );
+    b.setAttribute(
+      "aria-pressed",
+      String(deck.marked && Number(b.dataset.cue) === deck.scratchSlot),
+    );
     b.title =
       point === null
         ? "Set hot cue at current position"
-        : "Jump to " + D.time(point) + " · Shift-click to clear";
+        : "Jump to " + preciseTime(point) + " · Shift-click to clear";
   });
 }
 function fail(error) {
@@ -516,6 +628,9 @@ function stopDeck(deck) {
   deck.grid = 0;
   deck.pitch = 0;
   deck.cues = [null, null, null, null];
+  deck.scratchSlot = 0;
+  deck.scratchSpans = [null, null, null, null];
+  deck.marked = false;
   deck.loop = null;
   audio.send(deck, "clear");
   deck.ui.querySelector(".platter").classList.remove("grabbed");
@@ -523,6 +638,7 @@ function stopDeck(deck) {
   exitLoop(deck);
 }
 function metadata(deck) {
+  if (deck.index === selected) renderScratchMarks();
   if (deck.index === selected)
     $("move-target").textContent =
       "Target: deck " +
@@ -852,7 +968,7 @@ function draw(deck) {
     const span = overview
         ? deck.duration
         : Math.min(deck.duration, (8 * 60) / deck.bpm),
-      start = overview ? 0 : deck.position - span / 2;
+      start = overview ? 0 : (deck.waveView?.start ?? deck.position - span / 2);
     const step = 60 / deck.bpm;
     if (!overview) {
       for (
@@ -897,10 +1013,32 @@ function draw(deck) {
       );
       c.globalAlpha = 1;
     }
+    if (deck.marked) {
+      const window = D.soundWindow(
+        deck.cue,
+        deck.scratchSpans[deck.scratchSlot] ?? Number($("move-span").value),
+        deck.duration,
+      );
+      const from = ((window.start - start) / span) * w,
+        to = ((window.end - start) / span) * w;
+      if (to >= 0 && from <= w) {
+        c.fillStyle = color;
+        c.globalAlpha = 0.23;
+        c.fillRect(from, 0, Math.max(3 * scale, to - from), h);
+        c.globalAlpha = 1;
+        c.fillRect(from, 0, 2 * scale, h);
+        c.font = 10 * scale + "px sans-serif";
+        c.fillText(
+          "S" + (deck.scratchSlot + 1),
+          Math.max(2 * scale, from + 4 * scale),
+          12 * scale,
+        );
+      }
+    }
     c.fillStyle = getComputedStyle(document.body)
       .getPropertyValue("--ink")
       .trim();
-    const x = overview ? (deck.position / deck.duration) * w : w / 2;
+    const x = ((deck.position - start) / span) * w;
     c.fillRect(x, 0, 2 * scale, h);
     if (overview)
       for (const cue of deck.cues) {
@@ -937,6 +1075,14 @@ function animate(now) {
         Math.round(deck.duration ? (deck.position / deck.duration) * 100 : 0),
       ),
     );
+    const detail = deck.ui.querySelector(".waveform");
+    detail.setAttribute(
+      "aria-valuenow",
+      String(
+        Math.round(deck.duration ? (deck.position / deck.duration) * 100 : 0),
+      ),
+    );
+    detail.setAttribute("aria-valuetext", preciseTime(deck.position));
     if (deck.nodes) {
       deck.nodes.meter.getFloatTimeDomainData(deck.nodes.meterData);
       let peak = 0;
@@ -1023,7 +1169,10 @@ function bindDeck(deck) {
   );
   q(".clear-cues").onclick = () => {
     deck.cues = [null, null, null, null];
+    deck.scratchSpans = [null, null, null, null];
+    deck.marked = false;
     renderCues(deck);
+    renderScratchMarks();
   };
   ui.querySelectorAll("[data-loop]").forEach(
     (b) => (b.onclick = () => loop(deck, Number(b.dataset.loop))),
@@ -1101,39 +1250,88 @@ function bindDeck(deck) {
     },
     { passive: false },
   );
-  const overview = q(".overview");
-  let seeking = false;
-  const seekPointer = (e) => {
-    const r = overview.getBoundingClientRect();
-    seek(deck, ((e.clientX - r.left) / r.width) * deck.duration);
-  };
-  overview.onpointerdown = (e) => {
-    if (!deck.track) return;
-    e.preventDefault();
-    selectDeck(deck.index);
-    seeking = true;
-    overview.setPointerCapture(e.pointerId);
-    seekPointer(e);
-  };
-  overview.onpointermove = (e) => {
-    if (seeking) seekPointer(e);
-  };
-  overview.onpointerup = () => {
-    seeking = false;
-  };
-  overview.onpointercancel = () => {
-    seeking = false;
-  };
-  overview.onkeydown = (e) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-      e.preventDefault();
-      e.stopPropagation();
-      seek(
-        deck,
-        deck.position + ((e.key === "ArrowRight" ? 1 : -1) * 60) / deck.bpm,
-      );
-    }
-  };
+  for (const [selector, full] of [
+    [".overview", true],
+    [".waveform", false],
+  ]) {
+    const canvas = q(selector);
+    let drag = null;
+    canvas.tabIndex = 0;
+    canvas.setAttribute("role", "slider");
+    canvas.setAttribute(
+      "aria-label",
+      (full ? "Track overview" : "Track detail") +
+        "; drag to seek, Shift-drag to mark sound",
+    );
+    canvas.setAttribute("aria-valuemin", "0");
+    canvas.setAttribute("aria-valuemax", "100");
+    const position = (event) => {
+      const r = canvas.getBoundingClientRect();
+      return drag.start + ((event.clientX - r.left) / r.width) * drag.span;
+    };
+    const update = (event) => {
+      const seconds = position(event);
+      if (drag.mark)
+        markSound(
+          deck,
+          D.clamp(
+            seconds - drag.offset,
+            0,
+            Math.max(0, deck.duration - Number($("move-span").value)),
+          ),
+        );
+      else seek(deck, seconds);
+    };
+    canvas.onpointerdown = (event) => {
+      if (!deck.track || event.button > 0) return;
+      event.preventDefault();
+      selectDeck(deck.index);
+      if (activeMove?.deck === deck) stopMove();
+      const span = full
+          ? deck.duration
+          : Math.min(deck.duration, (8 * 60) / deck.bpm),
+        start = full ? 0 : deck.position - span / 2;
+      drag = { span, start, mark: false, offset: 0 };
+      const seconds = position(event),
+        window = D.soundWindow(
+          deck.cue,
+          Number($("move-span").value),
+          deck.duration,
+        ),
+        tolerance = (span / canvas.getBoundingClientRect().width) * 4;
+      const inMark =
+        deck.marked &&
+        seconds >= window.start - tolerance &&
+        seconds <= window.end + tolerance;
+      drag.mark = event.shiftKey || inMark;
+      drag.offset = inMark && !event.shiftKey ? seconds - window.start : 0;
+      if (!full) deck.waveView = { start };
+      canvas.setPointerCapture(event.pointerId);
+      update(event);
+    };
+    canvas.onpointermove = (event) => {
+      if (drag) update(event);
+    };
+    const finish = () => {
+      drag = null;
+      deck.waveView = null;
+    };
+    canvas.onpointerup =
+      canvas.onpointercancel =
+      canvas.onlostpointercapture =
+        finish;
+    canvas.onkeydown = (event) => {
+      if (["ArrowRight", "ArrowLeft"].includes(event.key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const next =
+          deck.position +
+          ((event.key === "ArrowRight" ? 1 : -1) * 60) / deck.bpm;
+        if (event.shiftKey) markSound(deck, next);
+        else seek(deck, next);
+      }
+    };
+  }
   platter.onkeydown = (e) => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
@@ -1646,6 +1844,9 @@ function saveSet() {
       pitch: deck.pitch,
       cues: deck.cues,
       cue: deck.cue,
+      scratchSlot: deck.scratchSlot,
+      scratchSpans: deck.scratchSpans,
+      marked: deck.marked,
       position: deck.position,
       reverse: deck.reverse,
       slip: deck.slip,
@@ -1688,6 +1889,9 @@ async function openSet(file) {
       theme: p.theme === "paper" ? "paper" : "night",
       keyboard: p.keyboard === "fader" ? "fader" : "moves",
       pace: Number.isFinite(p.pace) ? D.clamp(p.pace, 0.5, 1.5) : 1,
+      feel: Number.isFinite(p.feel)
+        ? D.clamp(p.feel, 0, MercuryMoves.MAX_FEEL)
+        : 0.03,
     };
     persist();
     applyPrefs();
@@ -1742,6 +1946,16 @@ async function openSet(file) {
         ? D.clamp(saved.cues[n], 0, deck.duration)
         : null,
     );
+    deck.scratchSlot = Number.isInteger(saved.scratchSlot)
+      ? D.clamp(saved.scratchSlot, 0, 3)
+      : 0;
+    deck.scratchSpans = [0, 1, 2, 3].map((i) =>
+      Number.isFinite(saved.scratchSpans?.[i])
+        ? D.clamp(saved.scratchSpans[i], 0.001, 2)
+        : null,
+    );
+    deck.marked =
+      saved.marked !== false && deck.cues[deck.scratchSlot] !== null;
     for (const [key, bounds] of Object.entries({
       "eq-low": [-12, 12],
       "eq-mid": [-12, 12],
@@ -1792,6 +2006,8 @@ async function openSet(file) {
     : 0.8;
   $("master").value = masterVolume;
   audio.smooth(audio.master.gain, masterVolume);
+  restoreSoundLength(decks[selected]);
+  renderScratchMarks();
   updateGain();
   status(
     localMissing
@@ -1854,7 +2070,14 @@ async function startMove(move, key) {
             span,
             seconds: Math.max(0.1, span / rate(deck)),
           }
-        : MercuryMoves.plan(move, span, tempo, Number($("move-pace").value));
+        : MercuryMoves.plan(
+            move,
+            span,
+            tempo,
+            Number($("move-pace").value),
+            prefs.feel,
+            Math.floor(Math.random() * 4294967296),
+          );
     audio.send(deck, "gesture", {
       token: current.token,
       cue: deck.cue,
@@ -1937,6 +2160,28 @@ $("moves-shortcut").onclick = () => {
   document.querySelector(".moves-panel").scrollIntoView({ behavior: "smooth" });
   $("moves-shortcut").focus({ preventScroll: true });
 };
+document
+  .querySelectorAll("[data-scratch-mark]")
+  .forEach(
+    (button) =>
+      (button.onclick = (event) =>
+        scratchMark(
+          decks[selected],
+          Number(button.dataset.scratchMark),
+          event.shiftKey,
+        )),
+  );
+$("move-span").onchange = () => {
+  const deck = decks[selected];
+  if (deck.marked)
+    deck.scratchSpans[deck.scratchSlot] = Number($("move-span").value);
+  renderScratchMarks();
+};
+$("move-feel").oninput = (event) => {
+  prefs.feel = Number(event.target.value);
+  $("move-feel-value").textContent = Math.round(prefs.feel * 100) + "%";
+  persist();
+};
 $("mark-sound").onclick = () => {
   stopMove();
   const deck = decks[selected];
@@ -1944,12 +2189,12 @@ $("mark-sound").onclick = () => {
     status("Load a track on the selected deck first.");
     return;
   }
-  deck.cue = deck.position;
+  markSound(deck, deck.position);
   $("move-status").textContent =
     "Deck " +
     (deck.index ? "B" : "A") +
     " sound marked at " +
-    D.time(deck.cue) +
+    preciseTime(deck.cue) +
     ". Tap a move to play it.";
 };
 $("audition-sound").onclick = () => {
@@ -2314,7 +2559,8 @@ const lab = new MercuryLab.ScratchLab({
   },
   mark: (index, cue, span) => {
     const deck = decks[index];
-    deck.cue = cue;
+    markSound(deck, cue);
+    deck.scratchSpans[deck.scratchSlot] = Math.min(2, span);
     const old = $("move-span").querySelector("[data-recorded]");
     old?.remove();
     const option = document.createElement("option");
@@ -2323,6 +2569,7 @@ const lab = new MercuryLab.ScratchLab({
     option.textContent = "Recorded · " + span.toFixed(2) + "s";
     $("move-span").append(option);
     $("move-span").value = option.value;
+    renderScratchMarks();
   },
 });
 refreshLibrary();

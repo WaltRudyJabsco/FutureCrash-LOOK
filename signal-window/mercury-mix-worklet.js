@@ -2,6 +2,29 @@
 const MAX_GESTURE_SECONDS = 30;
 const MAX_PAD_SECONDS = 8;
 const MIN_PAD_SECONDS = 0.12;
+function validGesturePoints(points) {
+  return (
+    Array.isArray(points) &&
+    points.length >= 2 &&
+    points.length <= 80 &&
+    points.every(
+      (p, i) =>
+        Array.isArray(p) &&
+        [3, 4].includes(p.length) &&
+        p.every(Number.isFinite) &&
+        p[0] >= 0 &&
+        p[0] <= 1 &&
+        p[1] >= 0 &&
+        p[1] <= 1 &&
+        p[2] >= 0 &&
+        p[2] <= 1 &&
+        (p.length === 3 || Math.abs(p[3]) <= 1000) &&
+        (!i || p[0] > points[i - 1][0]),
+    ) &&
+    points[0][0] === 0 &&
+    points.at(-1)[0] === 1
+  );
+}
 class MercuryDeck extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -145,24 +168,15 @@ class MercuryDeck extends AudioWorkletProcessor {
       m.span > 2
     )
       return;
+    if (!validGesturePoints(m.points)) return;
     if (
-      m.points.some(
-        (p, i) =>
-          !Array.isArray(p) ||
-          ![3, 4].includes(p.length) ||
-          p.some((v) => !Number.isFinite(v)) ||
-          p[0] < 0 ||
-          p[0] > 1 ||
-          p[1] < 0 ||
-          p[1] > 1 ||
-          p[2] < 0 ||
-          p[2] > 1 ||
-          (p.length === 4 && Math.abs(p[3]) > 1000) ||
-          (i && p[0] <= m.points[i - 1][0]),
-      )
+      m.variants &&
+      (!Array.isArray(m.variants) ||
+        m.variants.length < 2 ||
+        m.variants.length > 8 ||
+        !m.variants.every(validGesturePoints))
     )
       return;
-    if (m.points[0][0] !== 0 || m.points[m.points.length - 1][0] !== 1) return;
     // Finish a previous phrase before taking the new timeline snapshot.
     this.finishGesture();
     const cue = Math.max(
@@ -171,7 +185,10 @@ class MercuryDeck extends AudioWorkletProcessor {
     );
     this.gesture = {
       token: m.token,
-      points: m.points,
+      points: m.variants ? m.variants[0] : m.points,
+      variants: m.variants || null,
+      variantIndex: 0,
+      seed: m.seed >>> 0 || 1,
       cue,
       span: Math.min(m.span * this.sourceRate, this.left.length - 2 - cue),
       samples: Math.round(m.seconds * sampleRate),
@@ -257,7 +274,20 @@ class MercuryDeck extends AudioWorkletProcessor {
         g.age++;
         if (g.age % g.samples === 0) {
           if (g.release) this.finishGesture();
-          else g.segment = 0;
+          else {
+            if (g.variants) {
+              let seed = g.seed;
+              seed ^= seed << 13;
+              seed ^= seed >>> 17;
+              seed ^= seed << 5;
+              g.seed = seed >>> 0;
+              g.variantIndex =
+                (g.variantIndex + 1 + (g.seed % (g.variants.length - 1))) %
+                g.variants.length;
+              g.points = g.variants[g.variantIndex];
+            }
+            g.segment = 0;
+          }
         }
       } else if (length) {
         let speed = this.scratching

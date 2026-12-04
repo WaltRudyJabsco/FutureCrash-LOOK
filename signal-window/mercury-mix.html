@@ -129,8 +129,24 @@
                 step=".05"
                 value="1"
               /><output id="move-pace-value">Natural · 1×</output></label
+            ><label
+              >Human feel<input
+                id="move-feel"
+                type="range"
+                min="0"
+                max=".05"
+                step=".01"
+                value=".03"
+              /><output id="move-feel-value">3%</output></label
             ><button id="stop-moves">Stop moves</button
             ><button id="lab-open">Scratch Lab</button>
+          </div>
+          <div class="scratch-marks" aria-label="Scratch marks">
+            <span>Scratch marks</span><button data-scratch-mark="0">1</button
+            ><button data-scratch-mark="1">2</button
+            ><button data-scratch-mark="2">3</button
+            ><button data-scratch-mark="3">4</button
+            ><output id="sound-window">Mark a sound to see its window.</output>
           </div>
           <p id="move-status" role="status">
             Tap a move; hold to repeat. Mark sound chooses its cue.

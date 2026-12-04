@@ -168,8 +168,17 @@
     }
     return channels;
   }
+  function soundWindow(cue, span, duration) {
+    duration = Math.max(0, Number(duration) || 0);
+    const start = clamp(Number(cue) || 0, 0, Math.max(0, duration - 0.001));
+    return {
+      start,
+      end: Math.min(duration, start + clamp(Number(span) || 0.25, 0.001, 2)),
+    };
+  }
   root.MercuryDSP = {
     releasePosition,
+    soundWindow,
     reverbImpulse,
     clamp,
     fader,
