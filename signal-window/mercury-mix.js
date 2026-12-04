@@ -2572,5 +2572,47 @@ const lab = new MercuryLab.ScratchLab({
     renderScratchMarks();
   },
 });
+const midi = new MercuryMidi.MercuryMidi({
+  actions: [
+    ...MercuryMoves.moves.map((move) => ({
+      id: "scratch:" + move.key,
+      name: "Scratch · " + move.name,
+    })),
+    ...Array.from({ length: 8 }, (_, i) => ({
+      id: "sample:" + i,
+      name: "Sample pad " + (i + 1),
+    })),
+    ...[0, 1].map((i) => ({
+      id: "deck:" + i,
+      name: "Select deck " + (i ? "B" : "A"),
+    })),
+    ...[0, 1, 2, 3].map((i) => ({
+      id: "mark:" + i,
+      name: "Select scratch mark " + (i + 1),
+    })),
+    { id: "play", name: "Play / pause selected deck" },
+    { id: "fader", name: "Crossfader (CC)" },
+  ],
+  ensure: () => audio.ensure(),
+  trigger: async (action, key, hold) => {
+    const [type, value] = action.split(":");
+    if (type === "scratch") {
+      await startMove(MercuryMoves.byKey(value), key);
+      if (!hold) releaseMove(key);
+    } else if (type === "sample") await pads.trigger(Number(value));
+    else if (type === "deck") selectDeck(Number(value));
+    else if (type === "mark") scratchMark(decks[selected], Number(value));
+    else if (type === "play") await play(decks[selected]);
+  },
+  release: (key) => releaseMove(key),
+  panic: () => {
+    if (activeMove?.key?.startsWith("midi:")) stopMove();
+  },
+  fader: (value) => {
+    if (activeMove) activeMove.manualFader = true;
+    crossfade = value;
+    updateGain();
+  },
+});
 refreshLibrary();
 requestAnimationFrame(animate);

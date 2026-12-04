@@ -258,3 +258,26 @@ Drag either waveform to seek. Drag inside the highlighted window to move that
 scratch mark, or Shift-drag anywhere to place it directly. The larger waveform
 holds its viewport still during a drag, then recenters. Arrow keys seek; Shift
 with an arrow marks a new location. Selecting a mark does not start the deck.
+
+### USB MIDI controllers
+
+Open **MIDI → Enable MIDI**, approve the browser's MIDI request, and select the
+input. The controller connects to the machine running the browser, even if
+another Fabric node hosts Mercury Mix. Choose an action, press **Learn**, then
+hit a pad/key. For the crossfader, learn a knob or fader sending MIDI CC.
+
+Learnable actions include all scratch keys (including custom Lab assignments),
+eight sample pads, deck selection, four scratch marks, and selected-deck
+play/pause. Scratches play one full phrase per pad hit by default; **Hold pads
+to repeat scratches** adds note-off-controlled repeats. Sample hits retrigger
+one-shots; empty sample pads never start recording. MIDI channel is part of the
+mapping, so another channel does not accidentally trigger the same action.
+
+Mappings are browser-local per controller name/manufacturer. They restore after
+choosing that controller again; access is never requested or enabled on page
+load. Switching inputs, disabling, disconnecting, losing focus, or receiving
+All Notes Off releases held scratches without stopping the main deck. Unlearn
+removes the selected action's binding. MIDI input requires browser Web MIDI
+support on HTTPS or localhost; no microphone, MIDI output, SysEx, clock sync or
+device reprogramming is requested. Controller-specific hardware testing still
+requires connecting and playing the controller.

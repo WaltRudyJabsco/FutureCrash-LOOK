@@ -1,0 +1,312 @@
+/* MIDI is opt-in input only: no device messages, SysEx, or polling. */
+(function (root) {
+  "use strict";
+  const STORAGE = "mercury-mix-midi-v1",
+    MAX_BINDINGS = 64,
+    MAX_PROFILES = 8;
+  function decode(data) {
+    if (!data || data.length < 3) return null;
+    const status = data[0],
+      a = data[1],
+      b = data[2];
+    if (
+      !Number.isInteger(status) ||
+      status < 128 ||
+      status > 239 ||
+      !Number.isInteger(a) ||
+      !Number.isInteger(b) ||
+      a < 0 ||
+      a > 127 ||
+      b < 0 ||
+      b > 127
+    )
+      return null;
+    const kind = status & 240,
+      channel = status & 15;
+    if (kind === 144 || kind === 128)
+      return {
+        type: kind === 128 || b === 0 ? "off" : "note",
+        channel,
+        number: a,
+        value: b,
+      };
+    if (kind === 176) return { type: "cc", channel, number: a, value: b };
+    return null;
+  }
+  function validBinding(row, actions) {
+    return (
+      row &&
+      ["note", "cc"].includes(row.type) &&
+      Number.isInteger(row.channel) &&
+      row.channel >= 0 &&
+      row.channel < 16 &&
+      Number.isInteger(row.number) &&
+      row.number >= 0 &&
+      row.number < 128 &&
+      actions.has(row.action) &&
+      (row.action === "fader") === (row.type === "cc")
+    );
+  }
+  class MercuryMidi {
+    constructor(api) {
+      this.api = api;
+      this.$ = (id) => document.getElementById(id);
+      this.access = null;
+      this.port = null;
+      this.learning = null;
+      this.held = new Map();
+      this.profiles = Object.create(null);
+      this.bindings = [];
+      this.epoch = 0;
+      this.actions = new Set(api.actions.map((a) => a.id));
+      try {
+        const raw = localStorage.getItem(STORAGE) || "{}";
+        if (raw.length > 65536) throw Error("MIDI settings too large");
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object" && !Array.isArray(data))
+          for (const key of Object.keys(data).slice(0, MAX_PROFILES)) {
+            if (key.length <= 200 && Array.isArray(data[key]))
+              this.profiles[key] = data[key]
+                .slice(0, MAX_BINDINGS)
+                .filter((row) => validBinding(row, this.actions));
+          }
+      } catch {}
+      for (const action of api.actions) {
+        const option = document.createElement("option");
+        option.value = action.id;
+        option.textContent = action.name;
+        this.$("midi-action").append(option);
+      }
+      this.$("midi-open").onclick = () => this.$("midi-dialog").showModal();
+      this.$("midi-enable").onclick = () => this.enable();
+      this.$("midi-disable").onclick = () => this.disable();
+      this.$("midi-input").onchange = (event) =>
+        this.select(event.target.value);
+      this.$("midi-learn").onclick = () => {
+        if (!this.port)
+          return this.message("Enable MIDI and choose an input first.");
+        this.learning = this.$("midi-action").value;
+        this.message(
+          this.learning === "fader"
+            ? "Learning: move a MIDI knob or fader."
+            : "Learning: hit the controller pad or key.",
+        );
+      };
+      this.$("midi-cancel").onclick = () => {
+        this.learning = null;
+        this.message("Learn cancelled.");
+      };
+      this.$("midi-forget").onclick = () => {
+        this.bindings = this.bindings.filter(
+          (row) => row.action !== this.$("midi-action").value,
+        );
+        this.persist();
+        this.render();
+      };
+      this.$("midi-hold").onchange = () => this.panic();
+      this.$("midi-dialog").addEventListener("close", () => {
+        this.learning = null;
+      });
+      window.addEventListener("blur", () => this.panic());
+      window.addEventListener("pagehide", () => this.disable());
+      this.render();
+    }
+    message(text) {
+      this.$("midi-status").textContent = text;
+    }
+    async enable() {
+      if (this.access) return;
+      if (!root.isSecureContext || !navigator.requestMIDIAccess)
+        return this.message(
+          "MIDI is unavailable here. Use a browser with Web MIDI on your trusted HTTPS Fabric page or localhost.",
+        );
+      const epoch = ++this.epoch;
+      try {
+        await this.api.ensure();
+        const access = await navigator.requestMIDIAccess({ sysex: false });
+        if (epoch !== this.epoch) return;
+        this.access = access;
+        access.onstatechange = () => this.inputs();
+        this.inputs();
+        this.message("MIDI enabled. Choose an input, then Learn a control.");
+      } catch (error) {
+        this.message("Could not enable MIDI: " + error.message);
+      }
+      this.render();
+    }
+    inputs() {
+      const selected = this.port?.id,
+        select = this.$("midi-input");
+      select.replaceChildren();
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "Choose MIDI input";
+      select.append(empty);
+      const ports = [...(this.access?.inputs.values() || [])].filter(
+        (port) => port.state !== "disconnected",
+      );
+      for (const port of ports) {
+        const option = document.createElement("option");
+        option.value = port.id;
+        option.textContent =
+          [port.manufacturer, port.name].filter(Boolean).join(" · ") ||
+          "MIDI input";
+        select.append(option);
+      }
+      if (selected && !ports.some((port) => port.id === selected)) {
+        this.select("");
+        this.message(
+          "MIDI input disconnected. Held scratches stopped; main playback continues.",
+        );
+      } else select.value = selected || "";
+      this.render();
+    }
+    select(id) {
+      this.panic();
+      this.learning = null;
+      if (this.port) this.port.onmidimessage = null;
+      this.port = null;
+      const port = this.access?.inputs.get(id);
+      if (port && port.state !== "disconnected") {
+        this.port = port;
+        this.profile = JSON.stringify([
+          String(port.manufacturer || "").slice(0, 80),
+          String(port.name || "MIDI input").slice(0, 80),
+        ]);
+        this.bindings = (this.profiles[this.profile] || []).filter((row) =>
+          validBinding(row, this.actions),
+        );
+        port.onmidimessage = (event) => this.receive(event.data);
+        this.message(
+          "Ready: " +
+            (port.name || "MIDI input") +
+            ". Pick an action and press Learn.",
+        );
+      } else {
+        this.bindings = [];
+        this.profile = null;
+      }
+      this.$("midi-input").value = id;
+      this.render();
+    }
+    persist() {
+      if (!this.profile) return;
+      this.profiles[this.profile] = this.bindings;
+      const keys = Object.keys(this.profiles);
+      while (keys.length > MAX_PROFILES) delete this.profiles[keys.shift()];
+      try {
+        localStorage.setItem(STORAGE, JSON.stringify(this.profiles));
+      } catch {
+        this.message("Mapping works for this session; browser saving failed.");
+      }
+    }
+    receive(data) {
+      const message = decode(data);
+      if (!message) return;
+      if (message.type === "cc" && [120, 123].includes(message.number)) {
+        this.panic();
+        return;
+      }
+      const key = message.channel + ":" + message.number;
+      if (message.type === "off") {
+        const held = this.held.get(key);
+        if (held) {
+          this.held.delete(key);
+          this.api.release(held);
+        }
+        return;
+      }
+      if (this.learning) {
+        const wanted = this.learning === "fader" ? "cc" : "note";
+        if (message.type !== wanted) return;
+        const row = {
+          type: message.type,
+          channel: message.channel,
+          number: message.number,
+          action: this.learning,
+        };
+        this.bindings = this.bindings.filter(
+          (old) =>
+            old.action !== row.action &&
+            !(
+              old.type === row.type &&
+              old.channel === row.channel &&
+              old.number === row.number
+            ),
+        );
+        if (this.bindings.length >= MAX_BINDINGS)
+          return this.message("Mapping bank is full.");
+        this.bindings.push(row);
+        this.learning = null;
+        this.persist();
+        this.render();
+        this.message(
+          "Learned channel " +
+            (row.channel + 1) +
+            " " +
+            (row.type === "note" ? "note " : "CC ") +
+            row.number +
+            ". Ready to play.",
+        );
+        return;
+      }
+      const row = this.bindings.find(
+        (row) =>
+          row.type === message.type &&
+          row.channel === message.channel &&
+          row.number === message.number,
+      );
+      if (!row) return;
+      if (row.action === "fader") {
+        this.api.fader(message.value / 127);
+        return;
+      }
+      const heldMode =
+        this.$("midi-hold").checked && row.action.startsWith("scratch:");
+      if (heldMode && this.held.has(key)) return;
+      const token = "midi:" + key;
+      if (heldMode) this.held.set(key, token);
+      Promise.resolve(this.api.trigger(row.action, token, heldMode)).catch(
+        (error) => this.message(error.message),
+      );
+    }
+    panic() {
+      for (const token of this.held.values()) this.api.release(token);
+      this.held.clear();
+      this.api.panic();
+    }
+    disable() {
+      ++this.epoch;
+      this.panic();
+      this.learning = null;
+      if (this.port) this.port.onmidimessage = null;
+      if (this.access) this.access.onstatechange = null;
+      this.access = null;
+      this.port = null;
+      this.bindings = [];
+      this.profile = null;
+      this.$("midi-input").replaceChildren();
+      this.render();
+      this.message("MIDI disabled.");
+    }
+    render() {
+      this.$("midi-enable").disabled = !!this.access;
+      this.$("midi-disable").disabled = !this.access;
+      const list = this.$("midi-mappings");
+      list.replaceChildren();
+      for (const row of this.bindings) {
+        const item = document.createElement("li");
+        item.textContent =
+          "Ch " +
+          (row.channel + 1) +
+          " · " +
+          (row.type === "note" ? "note " : "CC ") +
+          row.number +
+          " → " +
+          this.api.actions.find((a) => a.id === row.action).name;
+        list.append(item);
+      }
+    }
+  }
+  root.MercuryMidi = { decode, validBinding, MercuryMidi };
+})(globalThis);
