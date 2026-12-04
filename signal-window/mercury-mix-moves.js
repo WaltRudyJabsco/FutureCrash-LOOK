@@ -195,18 +195,60 @@
     }
     return peak;
   }
-  function plan(move, span, tempo, pace = 1) {
+  const MAX_FEEL = 0.05,
+    FEEL_VARIANTS = 8;
+  function randomSource(seed) {
+    let state = seed >>> 0 || 1;
+    return () => {
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      return (state >>> 0) / 4294967296;
+    };
+  }
+  function vary(points, amount, random) {
+    if (!amount) return points.map((p) => [...p]);
+    const jitter = points.slice(1).map(() => (random() * 2 - 1) * amount);
+    const mean = jitter.reduce(
+      (sum, j, i) => sum + j * (points[i + 1][0] - points[i][0]),
+      0,
+    );
+    let time = 0;
+    const travel = 1 - random() * amount,
+      level = 1 - random() * amount;
+    return points.map((p, i) => {
+      if (i)
+        time += (p[0] - points[i - 1][0]) * (1 + (jitter[i - 1] - mean) / 2);
+      return [
+        i === points.length - 1 ? 1 : time,
+        Math.max(0, Math.min(1, p[1] * travel)),
+        p[2] === 0 ? 0 : Math.min(1, p[2] * level),
+      ];
+    });
+  }
+  function plan(move, span, tempo, pace = 1, feel = 0, seed = 1) {
     span = Math.max(0.001, Math.min(2, Number(span) || REFERENCE_SPAN));
     tempo = Math.max(40, Math.min(400, Number(tempo) || 120));
     pace = Math.max(0.5, Math.min(1.5, Number(pace) || 1));
-    const points = smoothPoints(move.points);
+    feel = Number.isFinite(feel) ? Math.max(0, Math.min(MAX_FEEL, feel)) : 0;
+    const random = randomSource(seed);
+    const variants = feel
+      ? Array.from({ length: FEEL_VARIANTS }, () =>
+          smoothPoints(vary(move.points, feel, random)),
+        )
+      : null;
+    const points = variants ? variants[0] : smoothPoints(move.points);
     // Selection length buys time, not pitch. Intricate moves get enough time
     // to keep their audible strokes near normal vinyl speed at Natural pace.
     const beatSeconds =
       (((move.beats || 1) * 60) / tempo) * (span / REFERENCE_SPAN);
-    const motionSeconds = (peakRate(points) * span) / NATURAL_PEAK_RATE;
+    const peak = variants
+      ? Math.max(...variants.map(peakRate))
+      : peakRate(points);
+    const motionSeconds = (peak * span) / NATURAL_PEAK_RATE;
     return {
       points,
+      ...(variants ? { variants, seed: seed >>> 0 } : {}),
       span,
       seconds: Math.max(
         0.1,
@@ -221,6 +263,10 @@
   }
   root.MercuryMoves = {
     moves,
+    vary,
+    randomSource,
+    MAX_FEEL,
+    FEEL_VARIANTS,
     custom: [],
     plan,
     peakRate,

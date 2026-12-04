@@ -235,3 +235,26 @@ CUE stops cue and crate preview. Output authorization stays with the browser;
 no microphone access is requested. Unsupported controls are disabled while
 system-output playback remains available. AirPlay appears only if the browser
 exposes it as an output device. Device choices are session-local.
+
+### Human feel and four scratch marks
+
+**Human feel** adds subtle changes to motion timing, travel and audible level.
+It defaults to 3%, caps at 5%, and can be set to 0% for exact repetition. Closed
+cuts, stationary holds, phrase length and the selected sound boundary remain
+intact. Repeated phrases pick another precomputed curve; the audio thread does
+not allocate new curves or depend on browser timers. Factory and custom moves
+are preserved; variation is applied only when played.
+
+The four **Scratch marks** share their positions with that deck's four hot cues.
+Click an empty slot to save the current position. Click a filled slot to select
+its sound without starting playback. **Mark sound here** updates the selected
+slot, whether playing or paused. Each slot remembers its Sound length; Shift-click
+clears it. The existing hot-cue buttons still jump/play when activated, and also
+select that location for scratching. **Save set** keeps the four marks, lengths,
+and selection with the deck.
+
+Both waveforms show the selected sound window and its numbered start marker.
+Drag either waveform to seek. Drag inside the highlighted window to move that
+scratch mark, or Shift-drag anywhere to place it directly. The larger waveform
+holds its viewport still during a drag, then recenters. Arrow keys seek; Shift
+with an arrow marks a new location. Selecting a mark does not start the deck.
