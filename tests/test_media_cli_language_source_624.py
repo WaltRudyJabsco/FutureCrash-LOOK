@@ -25,5 +25,5 @@ def test_literal_mode_survives_signal_and_node_route():
 
 def test_completion_teaches_top_level_play_and_exact_mode():
     completion=(ROOT/'look'/'completions'/'_lk').read_text()
-    assert "'play:play media with selector/fuzzy matching'" in completion
+    assert "'play:" in completion
     assert "_values 'play option' --exact --literal --shuffle" in completion

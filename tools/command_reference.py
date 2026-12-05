@@ -12,6 +12,86 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 
+# Read parsers as data: discovery must never launch a camera, lock or print job.
+SURFACE_PARSERS={
+    'books':'books.py', 'bk':'books.py', 'ytr':'ytr.py', 'museum':'museum_desk.py',
+    'photo':'photo_capture.py', 'shot':'screen_shot.py',
+    'mix':'mixer.py', 'mixer':'mixer.py', 'mercury-mix':'mixer.py',
+    'theater':'theater_desk.py', 'lock':'curtain_client.py',
+    'lk':'curtain_client.py', 'lktl':'curtain_client.py', 'unlock':'curtain_client.py',
+}
+
+
+def parser_details(root,name):
+    path=root/'look'/SURFACE_PARSERS.get(name,'__missing__')
+    if not path.is_file():return [],set(),set()
+    lines=[];flags=set();actions=set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr=='add_parser' and node.args and isinstance(node.args[0],ast.Constant):
+            actions.add(node.args[0].value)
+        if not (isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr=='add_argument'):continue
+        if any(key.arg=='help' and isinstance(key.value,ast.Attribute) and key.value.attr=='SUPPRESS' for key in node.keywords):continue
+        names=[arg.value for arg in node.args if isinstance(arg,ast.Constant) and isinstance(arg.value,str)]
+        if not names:continue
+        choices=next((key.value for key in node.keywords if key.arg=='choices'),None)
+        values=[item.value for item in choices.elts if isinstance(item,ast.Constant) and isinstance(item.value,str)] if isinstance(choices,(ast.List,ast.Tuple,ast.Set)) else []
+        help_text=next((string(key.value,'') for key in node.keywords if key.arg=='help'),'')
+        flags.update(name for name in names if name.startswith('-'))
+        if names[0]=='action':actions.update(values)
+        lines.append(' / '.join(names)+(' {'+', '.join(values)+'}' if values else '')+(' — '+help_text if help_text else ''))
+    return sorted(set(lines)),flags,actions
+
+
+def completion_script(root,forms):
+    """Keep specialized path/printer completion; generate catalog coverage around it."""
+    source=(root/'look/completions/_lk').read_text()
+    grouped={}
+    for command,args,area,description,*_ in forms:
+        words=command.split()
+        if len(words)<2 or words[0]!='lk' or not re.fullmatch(r'[a-z][a-z0-9_-]*',words[1]):continue
+        grouped.setdefault(words[1],[]).append((words[2:],args,description))
+    quote=lambda value:"'"+value.replace("'","'\\''")+"'"
+    top='  top=(\n'+''.join('    '+quote(name+':'+rows[0][2].replace(':',' —'))+'\n' for name,rows in sorted(grouped.items()))+'  )'
+    source=re.sub(r'  top=\(\n.*?\n  \)',lambda _:top,source,count=1,flags=re.S)
+    cases=[]
+    for name,rows in sorted(grouped.items()):
+        _,flags,actions=parser_details(root,name)
+        for words,args,_ in rows:
+            flags.update(re.findall(r'--[a-z][a-z0-9-]*',args))
+            if words:actions.add(words[0])
+            else:
+                match=re.match(r'^\[([a-z][a-z0-9_-]*(?:\|[a-z][a-z0-9_-]*)*)\]',args)
+                if match:actions.update(match[1].split('|'))
+        flag_text=' '.join(quote(flag) for flag in sorted(flags|{'--help'}))
+        action_text=' '.join(quote(action) for action in sorted(actions))
+        cases.append('    '+name+') flags=('+flag_text+'); actions=('+action_text+') ;;\n')
+    helper="""# BEGIN GENERATED COMMAND CATALOG
+_lk_catalog() {
+  local -a flags actions
+  case "$words[2]" in
+"""+''.join(cases)+"""  esac
+  if [[ $PREFIX == -* ]]; then
+    _values 'command option' $flags
+  elif (( CURRENT == 3 )); then
+    (( ${#actions} )) && _values 'command action' $actions
+    _files
+  else
+    _files
+  fi
+}
+# END GENERATED COMMAND CATALOG
+"""
+    source=re.sub(r'# BEGIN GENERATED COMMAND CATALOG\n.*?# END GENERATED COMMAND CATALOG\n', '',source,flags=re.S)
+    # Supplement legacy handlers too: their printer/host/path logic stays intact,
+    # but cannot hide newly registered actions or flags behind an early return.
+    supplement='  if (( CURRENT == 3 )) || [[ $PREFIX == -* ]]; then _lk_catalog; fi\n\n'
+    if supplement not in source:
+        source=source.replace('  case "$words[2]" in',supplement+'  case "$words[2]" in',1)
+    if '    *) _lk_catalog ;;' not in source:
+        index=source.rfind('  esac')
+        source=source[:index]+'    *) _lk_catalog ;;\n'+source[index:]
+    return source.rstrip()+'\n\n'+helper
+
 
 def string(node, version):
     if isinstance(node,ast.Constant) and isinstance(node.value,str): return node.value
@@ -162,6 +242,9 @@ def outputs(root=ROOT):
         reference+=f'\n{path}\n'+ '\n'.join(lines)+'\n'
         if options[path]: reference+='Parser arguments and recognized option tokens (grouped by handler):\n'+'\n'.join(options[path])+'\n'
     reference+='\nLOCAL SPEECH INPUT\n\n'+(root/'docs/TRANSCRIPTION.md').read_text().rstrip()+'\n'
+    for title,filename in [('FABRIC LOCK CURTAINS','CURTAIN.md'),('MERCURY MIX INSTRUMENT','MERCURY-MIX.md')]:
+        guide=root/'docs'/filename
+        if guide.is_file():reference+='\n'+title+'\n\n'+guide.read_text().rstrip()+'\n'
     reference+='\nWEB READING DESK\n\n'+(root/'docs/WEB.md').read_text().rstrip()+'\n'
     reference+='\nARCHITECTURE DESIGN REFERENCE (NOT EXECUTABLE CAPABILITIES)\n\n'+(root/'docs/FABRIC-SHARING.md').read_text().rstrip()+'\n'
     grammar='# LOOK command grammar\n\nGenerated by `python3 tools/command_reference.py`. Full flags and keys: [reference](../look/docs/REFERENCE.md).\n\n| Command | Arguments | Area | Purpose |\n|---|---|---|---|\n'
@@ -215,7 +298,9 @@ def outputs(root=ROOT):
     result={root/'look/docs/REFERENCE.md':reference,root/'docs/COMMAND-GRAMMAR.md':grammar,root/'look/lk.1':roff,root/'look/docs/command_forms.json':json.dumps(forms,ensure_ascii=False,indent=2)+'\n',root/'look/docs/command_help.json':json.dumps(command_help,ensure_ascii=False,indent=2)+'\n',root/'look/tldr/lk.md':tldr}
     source=root/'look/completions/_lk'
     if source.exists():
-        result[root/'look/print_completion.py']='"""Generated by tools/command_reference.py; reviewed LK completion installer."""\nfrom pathlib import Path\nimport hashlib\nimport os\nimport uuid\n\nSCRIPT='+repr(source.read_text())+'\n'+'''
+        completion=completion_script(root,forms)
+        result[source]=completion
+        result[root/'look/print_completion.py']='"""Generated by tools/command_reference.py; reviewed LK completion installer."""\nfrom pathlib import Path\nimport hashlib\nimport os\nimport uuid\n\nSCRIPT='+repr(completion)+'\n'+'''
 
 def install(confirm=False):
     target=Path.home()/'.config/look/completions/_lk'
@@ -257,6 +342,8 @@ def command_help_pages(root,forms,usages):
     pages={}
     for name,entries in grouped.items():
         parts=['LOOK HELP · '+name,'','COMMAND FORMS',*entries]
+        parser_lines,_,_=parser_details(root,name)
+        if parser_lines:parts.extend(['','PARSER ARGUMENTS',*parser_lines])
         usage=[line for lines in usages.values() for line in lines
                if line.startswith('usage: lk '+name+' ') or line.startswith('usage: '+name+' ')]
         if usage: parts.extend(['','USAGE',*sorted(set(usage))])
@@ -274,6 +361,8 @@ def command_help_pages(root,forms,usages):
             pending=next_level
         if flags and name!='settings': parts.extend(['','RECOGNIZED FLAGS',', '.join(sorted(flags))])
         surface_help={
+            'lktl':'They Live Easter egg: lk lktl covers reachable paired surfaces with white backgrounds and large black phrases. Displays shuffle independently; matching words across devices can occasionally occur. Unlock with the same private PIN using lk unlock; successful unlock ends with a CRT collapse. First use: lk lock setup. This is a PIN curtain, not an OS lock. Browser chat: /lktl. Guide: docs/CURTAIN.md.',
+            'mix':'Mercury Mix: record crate with preview, two decks, Main/Cue outputs, scratch moves and Scratch Lab, four scratch marks, eight sample pads and MIDI Learn. Scratch keys ASDFGHJKL;QW; sample keys ERTYUIOP; crossfader ZXCV or M,./. MIDI: Chrome on HTTPS or localhost; Safari lacks Web MIDI. Enable MIDI, select a controller, choose an action, Learn, then hit a pad again to play. Scratches require a loaded track on the selected deck; sample actions require a recorded pad. Guide: docs/MERCURY-MIX.md.',
             'lock':'Open PIN curtain settings: L lock, U unlock, P set/change PIN, G prepare AI captions, R refresh, Q back. lk lk activates; lk unlock prompts privately. Not an operating-system lock. See docs/CURTAIN.md.',
             'unlock':'Prompt privately for the four-digit PIN and dismiss reachable Fabric curtains. Offline nodes require retry after reconnecting.',
             'museum':'p prints selected artwork; k keeps a copy here; K saves to library owner; f favorites; m collection; x removal/undo; Enter views; arrows navigate; Space pauses slideshow; F fullscreen in viewer or sort in list; q quits. Shift+N also prints. Review destination and paper length before confirming. See docs/MUSEUM.md.',
