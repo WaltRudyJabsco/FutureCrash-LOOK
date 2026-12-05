@@ -23,94 +23,162 @@ _lk() {
 
   local -a top
   top=(
-    'notes:notes workspace and Fabric Home'
-    'doc:full offline command and keyboard reference'
-    'tldr:short offline command examples'
-    'lock:PIN curtain settings'
-    'lk:activate Fabric PIN curtain'
-    'unlock:open Fabric PIN curtain'
-    'saver:screensaver picker and settings'
-    'sv:start ambient screensaver'
-    'mp:integrated Fabric media player'
-    'books:Fabric EPUB/PDF shelf'
-    'print:physical Fabric printers and print desk'
-    'wiki:offline Kiwix references'
-    'latin:offline Latin classroom'
-    'bk:alias for books'
-    'ytr:YouTube Radio listen-later queue'
-    'ytd:download videos on a Fabric node'
-    'describe:searchable catalog description'
-    'hidden:LOOK with hidden files shown'
-    'detail:detailed filesystem view'
-    'dirs:directories only'
-    'files:files only'
-    'tree:tree view'
-    'recent:newest first'
-    'size:size-oriented view'
-    'run:project/action view'
-    'up:list listening services'
-    'ports:list listening ports'
-    'port:inspect a port'
-    'process:find a process'
-    'processes:browse processes'
-    'pid:inspect process ID'
-    'git:repository status'
-    'machine:machine capabilities'
-    'gpu:GPU information'
-    'disk:disk usage'
-    'net:network addresses'
-    'tailscale:tailnet status'
-    'fabric:distributed supervisor fabric'
-    'dash:fabric operational dashboard'
-    'beacon:synchronized Fabric beacon demo'
-    'lights:synchronized Fabric light show'
-    'nodes:fabric peer nodes'
-    'env:environment'
-    'path:PATH diagnostics'
-    'why:explain command resolution'
-    'ollama:Ollama models/hosts/search/access'
-    'media:media library/session/transport'
-    'play:play media with selector/fuzzy matching'
-    'scan:refresh lightweight file catalog'
-    'find:search local/Fabric file catalog'
-    'catalog:inspect local file catalog'
-    'player:live LOOK miniplayer'
+    'access:Filesystem grants/access'
+    'ai:AI control surface'
+    'ai-pool:Inference pool'
+    'aipool:Additional routed entry point; see usage details below'
+    'albert:Open/share Albert browser surface'
+    'alert:Spoken notification'
+    'apps:Desktop app preferences'
+    'architecture-audit:Architecture self-audit'
+    'benchmark:Benchmark model(s)'
+    'bk:Alias for lk books; Fabric EPUB/PDF shelf'
+    'books:List collections or create a named book collection'
+    'box:Additional routed entry point; see usage details below'
+    'brain:Persistent working goals'
+    'budget:LO context/token budget'
+    'capabilities:Additional routed entry point; see usage details below'
+    'capability:Inspect capabilities'
+    'catalog:Inspect local file catalog'
+    'clean:Conservative maintenance surface'
+    'clear-memory:Clear memory'
+    'clip:Local clips and optional automatic sharing with paired nodes'
+    'comfy:ComfyUI discovery/configuration'
+    'command-audit:Canonical command grammar audit'
+    'commands:Interactive command palette'
+    'config:Configuration surface'
+    'dash:Live Fabric dashboard'
+    'describe:Add a searchable catalog description'
+    'detail:Interactive detail view'
+    'dictate:Explicit local microphone dictation'
+    'dirs:Interactive directories view'
+    'disk:Disk/storage inspection'
+    'doc:Full generated command, option and keyboard reference'
+    'doctor:Run LOOK diagnostics'
+    'env:Environment inspection'
+    'events:Inspect LO event stream'
+    'fabric:Fabric nodes, transfers, jobs, repair and update'
+    'feedback:LO feedback/expression'
+    'files:Interactive files view'
+    'find:Search catalog with plain-language metadata terms'
+    'forget:Forget matching memory'
     'games:WOPR recreation channel'
-    'ttt:Tic-Tac-Toe alias'
+    'generate:Generate image through ComfyUI'
+    'genius:Pacific Tech ASCII laboratory · popcorn, closet, compact parking and optical party finder'
+    'git:Git repository inspection'
+    'gpu:GPU inspection'
     'gtnw:Global Thermonuclear War alias'
-    'memory:LO user memory'
-    'forget:forget matching user memory'
-    'clear-memory:clear LO user memory'
-    'skills:LO assistant craft'
-    'profile:portable LOOK identity'
-    'ai:Living AI broker'
-    'feedback:terminal motion/sound feedback'
-    'sound:toggle feedback sound'
-    'voice:configure shared Fabric speech voice'
-    'personality:LO personality'
-    'thinking:LO thinking depth'
-    'think-display:LO thinking presentation'
-    'settings:unified settings panel'
-    'access:manage LO filesystem grants'
-    'apps:manage desktop app preferences'
-    'services:inspect/configure/share local LOOK services'
-    'share:share configured LOOK services over Tailscale'
-    'vision:inspect an image with selected Ollama vision model'
-    'generate:generate an image through configured ComfyUI'
-    'comfy:discover/configure optional ComfyUI'
-    'schedule:manage persistent delayed and recurring LO jobs'
-    'shortcuts:inspect or set polite shell shortcut policy'
-    'open:open path in preferred/default desktop app'
-    'preview:preview path outside terminal'
-    'reveal:show path in Finder/file manager'
+    'gypsy:Gypsy Astronaut animation TV, archive progress and offline playback'
+    'handoff:Open LO with text/files; preserve temporary Shortcuts attachments'
+    'help:Starter help'
+    'hidden:LOOK with hidden files shown'
     'home:LOOK home'
-    'doctor:diagnose environment'
-    'config:installed paths/state'
-    'secrets:secret status'
-    'undo:undo last safe filesystem action'
-    'uninstall:remove owned files'
-    'version:print version'
-    'help:command glossary'
+    'image:Additional routed entry point; see usage details below'
+    'inference:Endpoint reachability and residency'
+    'jobs:Inspect background LO jobs'
+    'kent:Some assembly required · dormitory parking'
+    'laser:ASCII optical party finder'
+    'latin:Offline Latin classroom — complete course, vocabulary, checked forms and spaced review'
+    'lazlo:Fictional sweepstakes closet printer'
+    'live-state:Additional routed entry point; see usage details below'
+    'livestate:Additional routed entry point; see usage details below'
+    'lk:Activate the Fabric PIN curtain'
+    'lktl:They Live-inspired Fabric PIN curtain'
+    'locator-test:Locator self-test'
+    'lock:PIN curtain settings and actions (not an OS lock)'
+    'machine:Machine summary'
+    'match:Match/find filesystem content'
+    'meaty:Additional routed entry point; see usage details below'
+    'media:Import optical discs on their owner; monitor durable jobs'
+    'memory:LO memory'
+    'mercury-mix:Additional routed entry point; see usage details below'
+    'mix:Mercury Mix — browser turntables, shared fader, touch and keyboard performance'
+    'mixer:Additional routed entry point; see usage details below'
+    'model:Current shared model'
+    'models:Model chooser'
+    'mp:Fabric audio library, queue and player'
+    'museum:Offline museum collection, open-access discovery and artwork slideshow'
+    'music:Additional routed entry point; see usage details below'
+    'net:Network control surface'
+    'network:Network inspection'
+    'nodes:Fabric node inventory'
+    'notes:Capture, search, edit and file notes'
+    'notifications:Configure native reminder delivery'
+    'o:Additional routed entry point; see usage details below'
+    'ollama:Ollama inspection'
+    'open:Open in desktop application'
+    'path:PATH inspection'
+    'personality:LO personality'
+    'photo:Camera preview, source picker and QR scanner; save photos to Pictures/LOOK Photos and LK Clip'
+    'pid:Inspect PID'
+    'play:Play local or Fabric media'
+    'player:Live LOOK miniplayer'
+    'popcorn:ASCII popcorn home improvement'
+    'port:Inspect a port'
+    'ports:Additional routed entry point; see usage details below'
+    'preview:Preview outside terminal'
+    'print:Physical-printer desk; pick options/jobs and manage friendly names'
+    'proc:Additional routed entry point; see usage details below'
+    'process:Inspect process'
+    'processes:Process list'
+    'procs:Additional routed entry point; see usage details below'
+    'profile:Portable LOOK/LO profile'
+    'project:Additional routed entry point; see usage details below'
+    'receipt:Additional routed entry point; see usage details below'
+    'receipts:Shared digital receipt cards and reviewed print preparation'
+    'recent:Interactive recent view'
+    'reminders:Notebook reminder view'
+    'reveal:Reveal in Finder/file manager'
+    'run:Inspect runnable project'
+    'saver:Screensaver picker, previews, and settings'
+    'scan:Refresh lightweight local file catalog'
+    'schedule:Delayed/recurring LO jobs'
+    'scheduler:Additional routed entry point; see usage details below'
+    'screenshot:Additional routed entry point; see usage details below'
+    'secrets:Inspect secret-file status'
+    'services:Service inspection'
+    'settings:Unified settings'
+    'share:Sharing controls'
+    'shortcuts:Shell shortcut policy'
+    'shot:Monitor/area screenshots, image clipboard and native recording toolbar'
+    'size:Interactive size view'
+    'skills:LO learned skills'
+    'sound:Sound feedback'
+    'state:Inspect live state'
+    'sv:Start saved ambient screensaver; Escape dismisses'
+    'system:System control surface'
+    'tailscale:Tailscale inspection'
+    'tasks:Notebook task view'
+    'terminal:Kitty palette picker and custom inks/highlighter; reset removes the appearance overlay'
+    'theater:Terminal projection room, shared showings and printable admission tickets'
+    'think-display:Thinking display'
+    'thinkdisplay:Additional routed entry point; see usage details below'
+    'thinking:LO thinking mode'
+    'tldr:Short offline command examples'
+    'tooling-audit:Tool harness self-audit'
+    'transcribe:Optional local speech-to-text'
+    'translate:Translation helper'
+    'translation:Additional routed entry point; see usage details below'
+    'tree:Interactive tree view'
+    'ttt:Tic-Tac-Toe alias'
+    'tv:Fabric movies, TV and video player'
+    'undo:Undo newest ready filesystem action'
+    'uninstall:Uninstall LOOK'
+    'unlock:Dismiss Fabric curtains with your PIN'
+    'up:Listening services/ports'
+    'version:Print LOOK version'
+    'vision:Inspect image with vision model'
+    'visualizers:Shared visualizer checklist; Space toggle, Enter save, Esc cancel'
+    'voice:Speech settings'
+    'wd:Alias for lk words; offline word desk'
+    'web:Keyboard reading desk, terminal browsers and an explicit qutebrowser handoff'
+    'why:Explain command resolution'
+    'wiki:Live/saved Wikipedia; colored links, inline images, hints and W shell panes'
+    'words:Persistent offline word desk, thesaurus, spelling, clipboard and W shell panes'
+    'work:Read Markdown and open an inline interactive shell'
+    'world:Typed goals, receipts, failures, and wake state'
+    'ytd:Download a YouTube video on the selected node'
+    'ytr:YouTube Radio audio-only listen-later queue'
   )
 
   if (( CURRENT == 2 )); then
@@ -118,6 +186,8 @@ _lk() {
     _files
     return
   fi
+
+  if (( CURRENT == 3 )) || [[ $PREFIX == -* ]]; then _lk_catalog; fi
 
   case "$words[2]" in
     notes)
@@ -427,5 +497,178 @@ _lk() {
       _files
       return
       ;;
+    *) _lk_catalog ;;
   esac
 }
+
+# BEGIN GENERATED COMMAND CATALOG
+_lk_catalog() {
+  local -a flags actions
+  case "$words[2]" in
+    access) flags=('--help'); actions=('add') ;;
+    ai) flags=('--help'); actions=() ;;
+    ai-pool) flags=('--help'); actions=() ;;
+    aipool) flags=('--help'); actions=() ;;
+    albert) flags=('--help'); actions=('ipad' 'qr' 'url') ;;
+    alert) flags=('--help'); actions=() ;;
+    apps) flags=('--help'); actions=() ;;
+    architecture-audit) flags=('--help'); actions=() ;;
+    benchmark) flags=('--all' '--help'); actions=() ;;
+    bk) flags=('--chapter' '--help' '--json' '--node' '--paragraph' '--start-index'); actions=('collect' 'collections' 'discover' 'favorite' 'fetch' 'import' 'list' 'listen' 'reader' 'refill' 'reject' 'restore' 'scan' 'search' 'shelf' 'speech-setup' 'unfavorite' 'voices') ;;
+    books) flags=('--chapter' '--help' '--json' '--node' '--paragraph' '--start-index'); actions=('collect' 'collections' 'discover' 'favorite' 'fetch' 'import' 'list' 'listen' 'reader' 'refill' 'reject' 'restore' 'scan' 'search' 'shelf' 'speech-setup' 'unfavorite' 'voices') ;;
+    box) flags=('--help'); actions=() ;;
+    brain) flags=('--help'); actions=() ;;
+    budget) flags=('--help'); actions=() ;;
+    capabilities) flags=('--help'); actions=() ;;
+    capability) flags=('--help'); actions=() ;;
+    catalog) flags=('--help'); actions=() ;;
+    clean) flags=('--help'); actions=() ;;
+    clear-memory) flags=('--help'); actions=() ;;
+    clip) flags=('--help'); actions=() ;;
+    comfy) flags=('--help'); actions=() ;;
+    command-audit) flags=('--help'); actions=() ;;
+    commands) flags=('--help'); actions=() ;;
+    config) flags=('--help'); actions=('paths') ;;
+    dash) flags=('--help'); actions=() ;;
+    describe) flags=('--help' '--keywords' '--text'); actions=() ;;
+    detail) flags=('--help'); actions=() ;;
+    dictate) flags=('--help'); actions=('status' 'toggle') ;;
+    dirs) flags=('--help'); actions=() ;;
+    disk) flags=('--help'); actions=() ;;
+    doc) flags=('--help'); actions=() ;;
+    doctor) flags=('--help'); actions=('island') ;;
+    env) flags=('--help'); actions=() ;;
+    events) flags=('--help'); actions=() ;;
+    fabric) flags=('--folder' '--help' '--json' '--mount' '--name' '--path' '--role' '--yes'); actions=('alert' 'answer' 'backup' 'care' 'packet' 'qualify' 'service' 'speak' 'storage' 'submit' 'update') ;;
+    feedback) flags=('--help'); actions=('motion' 'sound') ;;
+    files) flags=('--help'); actions=() ;;
+    find) flags=('--help'); actions=() ;;
+    forget) flags=('--help'); actions=() ;;
+    games) flags=('--help'); actions=('backgammon' 'checkers' 'chess' 'gtnw' 'rooftops' 'ttt') ;;
+    generate) flags=('--help'); actions=() ;;
+    genius) flags=('--help' '--tour'); actions=() ;;
+    git) flags=('--help'); actions=() ;;
+    gpu) flags=('--help'); actions=() ;;
+    gtnw) flags=('--help'); actions=() ;;
+    gypsy) flags=('--help'); actions=('cancel' 'status' 'sync' 'tv') ;;
+    handoff) flags=('--help' '--instruction'); actions=() ;;
+    help) flags=('--help'); actions=('all') ;;
+    hidden) flags=('--help'); actions=() ;;
+    home) flags=('--help'); actions=() ;;
+    image) flags=('--help'); actions=() ;;
+    inference) flags=('--help' '--json'); actions=() ;;
+    jobs) flags=('--help'); actions=() ;;
+    kent) flags=('--help'); actions=() ;;
+    laser) flags=('--help'); actions=() ;;
+    latin) flags=('--help' '--json' '--lesson' '--strict-macrons'); actions=() ;;
+    lazlo) flags=('--help'); actions=() ;;
+    live-state) flags=('--help'); actions=() ;;
+    livestate) flags=('--help'); actions=() ;;
+    lk) flags=('--help'); actions=('gypsy' 'lock' 'setup' 'status' 'unlock') ;;
+    lktl) flags=('--help'); actions=('gypsy' 'lock' 'setup' 'status' 'unlock') ;;
+    locator-test) flags=('--help'); actions=() ;;
+    lock) flags=('--help'); actions=('gypsy' 'lock' 'setup' 'status' 'unlock') ;;
+    machine) flags=('--help'); actions=() ;;
+    match) flags=('--help'); actions=() ;;
+    meaty) flags=('--help'); actions=() ;;
+    media) flags=('--album' '--album-artist' '--all' '--artist' '--content-kind' '--disc' '--episode' '--exact' '--help' '--json' '--kind' '--limit' '--list' '--node' '--pick' '--queue' '--relocate' '--root' '--season' '--selection' '--series' '--shuffle' '--title' '--track'); actions=('add' 'adopt' 'albums' 'artists' 'artwork' 'audio' 'browse' 'doctor' 'edit' 'find' 'identify' 'import' 'info' 'jump' 'library' 'load' 'offline' 'on' 'outputs' 'play' 'playlist' 'queue' 'repeat' 'save' 'scan' 'shuffle' 'storage' 'stream') ;;
+    memory) flags=('--help' '--importance'); actions=('add' 'add-persona' 'forget') ;;
+    mercury-mix) flags=('--help' '--host' '--url'); actions=() ;;
+    mix) flags=('--help' '--host' '--url'); actions=() ;;
+    mixer) flags=('--help' '--host' '--url'); actions=() ;;
+    model) flags=('--help' '--json'); actions=('current') ;;
+    models) flags=('--help'); actions=() ;;
+    mp) flags=('--help'); actions=() ;;
+    museum) flags=('--count' '--help' '--json' '--node' '--page' '--source'); actions=('cancel' 'desk' 'featured' 'list' 'pin' 'rotation' 'save' 'search' 'slideshow' 'starter' 'status' 'sync') ;;
+    music) flags=('--help'); actions=() ;;
+    net) flags=('--help'); actions=() ;;
+    network) flags=('--help'); actions=() ;;
+    nodes) flags=('--help'); actions=() ;;
+    notes) flags=('--help'); actions=() ;;
+    notifications) flags=('--help' '--node'); actions=() ;;
+    o) flags=('--help'); actions=() ;;
+    ollama) flags=('--all' '--help'); actions=('access' 'curate' 'host' 'key' 'models' 'set' 'share' 'test' 'warm') ;;
+    open) flags=('--help'); actions=() ;;
+    path) flags=('--help'); actions=() ;;
+    personality) flags=('--help'); actions=() ;;
+    photo) flags=('--help' '--output-dir'); actions=() ;;
+    pid) flags=('--help'); actions=() ;;
+    play) flags=('--help'); actions=() ;;
+    player) flags=('--help'); actions=() ;;
+    popcorn) flags=('--help'); actions=() ;;
+    port) flags=('--help'); actions=() ;;
+    ports) flags=('--help'); actions=() ;;
+    preview) flags=('--help'); actions=() ;;
+    print) flags=('--columns' '--confirm' '--copies' '--driver' '--font' '--help' '--image' '--kind' '--media' '--node' '--pages' '--paper-limit-mm' '--printer' '--queues' '--sides' '--uri' '--width'); actions=('add' 'banner' 'cancel' 'completion' 'discard' 'file' 'fortune' 'fortune-cookie' 'inspect' 'nickname' 'profile' 'quick' 'receipt' 'send' 'setup' 'text') ;;
+    proc) flags=('--help'); actions=() ;;
+    process) flags=('--help'); actions=() ;;
+    processes) flags=('--help'); actions=() ;;
+    procs) flags=('--help'); actions=() ;;
+    profile) flags=('--help' '--keep' '--yes'); actions=('backup' 'restore') ;;
+    project) flags=('--help'); actions=() ;;
+    receipt) flags=('--help'); actions=() ;;
+    receipts) flags=('--body' '--columns' '--help' '--node' '--printer'); actions=('transactions') ;;
+    recent) flags=('--help'); actions=() ;;
+    reminders) flags=('--help'); actions=() ;;
+    reveal) flags=('--help'); actions=() ;;
+    run) flags=('--help'); actions=() ;;
+    saver) flags=('--display' '--help' '--independent' '--interval' '--invert' '--matching' '--no-invert' '--palette' '--preview' '--save' '--seconds'); actions=() ;;
+    scan) flags=('--help'); actions=() ;;
+    schedule) flags=('--help'); actions=() ;;
+    scheduler) flags=('--help'); actions=() ;;
+    screenshot) flags=('--help'); actions=() ;;
+    secrets) flags=('--help'); actions=() ;;
+    services) flags=('--help'); actions=() ;;
+    settings) flags=('--help'); actions=() ;;
+    share) flags=('--help'); actions=() ;;
+    shortcuts) flags=('--help'); actions=() ;;
+    shot) flags=('--delay' '--help' '--save'); actions=() ;;
+    size) flags=('--help'); actions=() ;;
+    skills) flags=('--help'); actions=('add' 'forget') ;;
+    sound) flags=('--help'); actions=() ;;
+    state) flags=('--help'); actions=() ;;
+    sv) flags=('--help'); actions=() ;;
+    system) flags=('--help'); actions=() ;;
+    tailscale) flags=('--help'); actions=() ;;
+    tasks) flags=('--help'); actions=() ;;
+    terminal) flags=('--help'); actions=() ;;
+    theater) flags=('--channel' '--help' '--hours' '--json' '--node' '--qr' '--url'); actions=('channel' 'menu' 'qr-setup' 'revoke' 'search' 'seek' 'setup' 'show' 'status' 'ticket') ;;
+    think-display) flags=('--help'); actions=() ;;
+    thinkdisplay) flags=('--help'); actions=() ;;
+    thinking) flags=('--help'); actions=() ;;
+    tldr) flags=('--help'); actions=() ;;
+    tooling-audit) flags=('--help'); actions=() ;;
+    transcribe) flags=('--help'); actions=() ;;
+    translate) flags=('--help'); actions=('host') ;;
+    translation) flags=('--help'); actions=() ;;
+    tree) flags=('--help'); actions=() ;;
+    ttt) flags=('--help'); actions=() ;;
+    tv) flags=('--help'); actions=() ;;
+    undo) flags=('--help'); actions=('list' 'skip') ;;
+    uninstall) flags=('--help'); actions=() ;;
+    unlock) flags=('--help'); actions=('gypsy' 'lock' 'setup' 'status' 'unlock') ;;
+    up) flags=('--help'); actions=() ;;
+    version) flags=('--help'); actions=() ;;
+    vision) flags=('--all' '--ask' '--display' '--displays' '--every' '--help' '--max-width' '--quality' '--save' '--watch'); actions=('arm' 'screen') ;;
+    visualizers) flags=('--help' '--json'); actions=() ;;
+    voice) flags=('--help'); actions=() ;;
+    wd) flags=('--help'); actions=() ;;
+    web) flags=('--browser' '--help' '--native-style'); actions=() ;;
+    why) flags=('--help'); actions=() ;;
+    wiki) flags=('--archive' '--confirm' '--help' '--json' '--node' '--offline' '--online' '--open-link' '--root'); actions=() ;;
+    words) flags=('--help' '--json' '--language' '--node'); actions=() ;;
+    work) flags=('--help'); actions=() ;;
+    world) flags=('--help'); actions=() ;;
+    ytd) flags=('--help' '--holding' '--node' '--to' '--wait'); actions=('cancel' 'find' 'index' 'jobs' 'keep' 'status') ;;
+    ytr) flags=('--help' '--keep' '--node'); actions=() ;;
+  esac
+  if [[ $PREFIX == -* ]]; then
+    _values 'command option' $flags
+  elif (( CURRENT == 3 )); then
+    (( ${#actions} )) && _values 'command action' $actions
+    _files
+  else
+    _files
+  fi
+}
+# END GENERATED COMMAND CATALOG

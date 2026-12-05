@@ -305,7 +305,7 @@ lk media [...]
   [media] Media library, queue, playlists, transport · alias: lk music
 lk player
   [media] Live LOOK miniplayer
-lk lock [setup|status]
+lk lock [setup|status|lock|unlock|gypsy]
   [system] PIN curtain settings and actions (not an OS lock)
 lk lk
   [system] Activate the Fabric PIN curtain
@@ -345,8 +345,10 @@ lk print setup
   [files] Install offline pyfiglet lettering and fortune rendering
 lk print banner TEXT [--font FONT] [--printer NAME] [--paper-limit-mm MM]
   [files] Preview ASCII lettering or prepare a sideways print banner
-lk print fortune TEXT [--printer NAME]
-  [files] Prepare a fortune slip with lucky numbers and saved Museum artwork
+lk print fortune [TEXT] [--printer NAME] [--paper-limit-mm MM]
+  [files] Prepare an art fortune card with lucky numbers and Museum artwork
+lk print fortune-cookie [TEXT] [--printer NAME] [--paper-limit-mm MM]
+  [files] Prepare a compact fortune and lucky numbers without artwork
 lk print send ID [--node NODE] [--confirm]
   [files] Review or explicitly submit a prepared job once; never auto-retry uncertain printing
 lk print inspect ID [--node NODE]
@@ -1393,6 +1395,367 @@ share this boundary without changing the storage/engine model.
 Bind a desktop shortcut to the **absolute path** printed by `command -v lk`, followed by `dictate toggle`. Press once to record on this computer and again to finish. After transcription, paste normally into the focused app. `lk dictate status` shows recording, transcription, completion or an error. The local LK Clip shelf also receives the transcript when it fits. A UTF-8 backup is saved under `~/.local/share/look/transcription/recovery/`. Failed transcription retains the WAV there. A single capture ends automatically after 30 minutes.
 
 On the 3090, add a GNOME custom keyboard shortcut for that command, assigning F5 or the split keyboard's voice key if the shortcut recorder recognizes it. On macOS, create a Shortcuts **Run Shell Script** action with the command and assign an unused keyboard combination. Map your split to that combination if you want LOOK capture on the Mac. The standard Apple Dictation key continues to invoke Apple's own dictation unless explicitly remapped. Desktop shortcuts must run in the logged-in desktop session, with microphone access and the local speech runtime installed. No keyboard binding is installed by default.
+
+FABRIC LOCK CURTAINS
+
+# Fabric PIN curtain
+
+`lk lock` opens the configuration screen. `lk lk` immediately covers reachable
+paired nodes with Flight Deck in the Bridge palette. `lk unlock` privately asks
+for the four-digit PIN and dismisses reachable curtains.
+
+This is an ambient privacy curtain, **not an operating-system lock**. App switching,
+process termination, browser tools and normal desktop escape routes still work.
+Use the operating system's lock screen when you need actual access protection.
+
+## First use
+
+Run `lk lock`, then **P** to choose and repeat a four-digit PIN. The PIN verifier
+is distributed only to paired Fabric nodes, in private local files. Changing it
+requires the current PIN; unlock before changing it. PINs are never shell arguments.
+PIN entry submits automatically after the fourth digit; Enter is not needed.
+Five wrong attempts cause a 30-second cooldown on that node.
+
+The settings screen uses **L** lock, **U** unlock, **P** PIN, **G** prepare AI captions,
+**R** refresh and **Q/Escape** back. `lk lock setup` and `lk lock status` also work.
+
+**G** uses the existing explicit Fabric caption generator. Locking reads its cached
+fictional captions and distributes them with the curtain; it never waits for AI.
+Built-in captions work without AI or internet access.
+
+## Screens
+
+Desktop curtains require `lk saver setup` and an active graphical user session.
+The node reports a launch request or an unavailable desktop, rather than claiming
+to have visibly covered a screen. On Linux it checks the user service manager's
+graphical environment. A node running only over SSH may have no desktop to cover.
+
+Press Enter, Escape, or click to open the masked PIN prompt. Cancel leaves the
+curtain up. **C** changes colors and **V** changes visuals. A successful unlock on
+any reachable node dismisses the others. OS-level app switching remains available.
+
+Open Signal and Albert pages receive curtain state
+and provide a masked unlock form. There is no floating activation button. Explicit `/lock` or `lk lk` in their chat input
+activates the curtain; `/unlock` focuses its PIN field. Never put your PIN in chat.
+Reload existing browser pages once after installation to load the new integration.
+A browser page cannot cover other applications or enter fullscreen automatically.
+
+## Offline and recovery
+
+Each command reports delivery to paired nodes. Offline nodes are not silently
+counted as covered. Retry `lk lk` or `lk unlock` after reconnecting; this first
+version does not replay old commands automatically to returning nodes. Open browser
+pages poll their host and retain the curtain if the connection drops. Local PIN
+verification works without other Fabric nodes, provided the local node is running.
+
+State is stored in `~/.config/look/curtain.json`, including a salted PBKDF2-SHA256 verifier (older scrypt records remain readable on supported Python runtimes),
+not the plaintext PIN. Treat it as private: a four-digit PIN has a small search
+space and this feature is not intended to resist an attacker. If you forget it,
+exit the curtain through your OS, stop the curtain process, remove this file only
+on affected nodes, then choose a fresh PIN using `lk lock setup`.
+
+## They Live Easter egg
+
+`lk lktl` activates a special curtain across reachable paired nodes: white screens,
+huge black lettering, and one ominous phrase held for twelve seconds. Open Signal
+and Albert pages follow the same mode; `/lktl` also starts it from either chat.
+Each desktop shuffles its phrase order independently; attached displays use different
+slots, so up to eight monitors on that desktop show distinct phrases. Browser pages
+shuffle independently too; separate devices may occasionally choose the same word.
+Successful unlock closes with a brief CRT collapse to a line and point. Incorrect
+PINs leave the curtain intact. Browsers honor reduced-motion preferences.
+Click or press a key to reveal the usual four-digit PIN prompt; `lk unlock` works
+as usual. This remains an ambient PIN curtain, not an operating-system lock.
+
+The special mode belongs to that lock event. It does not change saved saver sets,
+palettes or the normal curtain choice. The next `lk lk` or `/lock` uses your normal
+curtain again. Offline peers are reported by the existing delivery status.
+
+MERCURY MIX INSTRUMENT
+
+# Mercury Mix
+
+Run `lk mix`, or `/mix` in Signal or Albert. You can also open `/mix` on
+an existing Signal or Albert browser address. It uses that host’s normal
+Fabric access controls. `lk mix --host signal --url` prints the local address.
+
+Start with **Demo set**, then press Play on each deck. These two original
+loops are built into the instrument, so no library or internet is required.
+Sound plays on the device running the browser; it does not start the Fabric
+music player or change anyone else’s queue.
+
+## Your hands
+
+The crossfader is shared. Choose **ZXCV** for your left hand or **M , . /** for
+your right hand. Both layouts move the same fader from left to right; pressing
+adjacent keys together gives an intermediate position. Choose a smooth blend
+or sharp cut, latch on release or close the selected deck, and optionally
+reverse the fader. Platter hand and fader hand are independent.
+
+- **1 / 2:** select a deck.
+- **Space:** play or pause that deck.
+- **Backspace:** pause and return to the main cue.
+- **← / →:** momentarily nudge the selected deck slower / faster.
+- **Shift-R:** reverse; **B:** slip mode.
+- Drag a record to scratch. Touchscreens support independent pointers on both
+  records. Scroll over a record to nudge; hold **Shift-T** while scrolling to scratch.
+- Drag the overview waveform to seek. Set hot cues with the four cue buttons;
+  Shift-click a cue to clear it.
+
+Trackpads supply browser scroll events, rather than separate physical left
+and right touch zones. Keyboard shortcuts leave typing fields alone.
+On phones, switch the visible deck with the deck selector; the shared fader
+stays within reach. Controls also offers a paper finish and a deck-order swap.
+
+## Mixing
+
+Each deck has vinyl rate, an estimated beat grid, tap tempo, Beat 1, hot cues,
+beat loops, three-band EQ, a combined low/high-pass filter, echo and channel
+level. Sync aligns tempo and beat phase to the other deck. Adjust the estimate
+with tap tempo, BPM and Beat 1 when necessary. **Vinyl rate changes pitch as
+well as speed**; this version does not claim pitch-preserving time stretch.
+
+The Fabric crate searches available music across the full catalog and pages
+through results. Audio comes through the host’s existing media routes. You
+can also select or drop local audio files; they stay in this browser.
+
+For bounded device memory, each track must be under eight minutes and 48 MB.
+Some formats depend on browser decoder support; MP3, M4A and WAV are good
+starting points. Two decks are decoded into local PCM for responsive scratch
+and reverse playback. Original files are never modified.
+
+## Keep a session
+
+**Save set** downloads a small JSON file with the track references, positions,
+cues, grid, loops, effects and playing preferences. **Open set** restores
+paused decks. Local audio files must be selected again because the set does
+not embed or upload their audio.
+
+**Record mix** captures the stereo mixed output locally, including EQ and
+effects. Stop recording to download it; browser support determines WebM/Opus
+or MP4 format. Output mute affects monitoring, not the recording. Recordings
+stop after 30 minutes. No microphone permission is needed.
+
+AudioWorklet needs a trusted HTTPS Fabric address or localhost. An insecure
+remote HTTP address can browse the crate but cannot enable this audio engine.
+The assistant’s `mix_library` tool finds real track references and the launch
+command; it does not pretend to operate a browser session remotely.
+
+## Preview and spring-return playing
+
+**Listen A / Listen B** selects records for the cue bus before the crossfader.
+**Cue → main mix** blends that preview with the master in your headphones, and
+**Headphone level** controls it independently. Press Play on the deck you want
+to audition; a closed crossfader keeps it out of the main mix.
+
+Choose **Preview here** to hear that bus instead of the main output on a single
+device. A private simultaneous headphone feed needs another physical output:
+use **Choose headphones output** where supported by the browser, leaving main
+on your system output, or use **Split cable** with a DJ splitter (mono main on
+left, mono cue on right). Choosing the same physical output for both will mix
+them audibly. Unsupported browsers explain that limitation without requesting
+microphone access. Output device routing is session-only, never silently
+restored. Cue audio never enters a recording; recording remains stereo even
+when monitoring uses a split cable.
+
+**On key release → Return to deck A** makes the fader spring back to A after
+all fader keys are released. With the left-hand layout, hold V for B, use X/C
+for intermediate blends, then release for A. **Return to deck B** reverses the
+resting deck. **Stay where I leave it** is the original latch behavior;
+**Silence selected deck** closes the deck selected with 1/2.
+
+**Dub space** on either deck adds a filtered repeating echo and a stereo reverb
+space. Tap again to disengage; Reset EQ / FX also clears it. Saved sets retain
+the deck’s dub setting and spring-return preference.
+
+## Scratch Moves: play phrases from a marked sound
+
+This mode treats the keyboard as a performance instrument. The starter bank
+contains twelve playable interpretations of named scratch techniques, built
+from record-position curves and timed cuts. They use the loaded track’s PCM;
+there are no canned scratch sound effects. Technique names draw on
+[School of Scratch’s demonstrations](https://studioscratches.com/scratch-techniques-demo-video/).
+The patterns are stylized approximations, not a substitute for the articulation
+of a turntablist.
+
+1. Play the backing track on one deck and leave the crossfader on that side.
+2. Select the other deck with **1/2** or its deck button. Load a useful sound,
+   seek to it, and press **Mark sound here**. The mark is its main cue, retained
+   in saved sets. **Hear marked sound** auditions that segment.
+3. Tap a pad or key for one phrase. Hold to repeat; release finishes the current
+   phrase. Roll between keys to change moves. **Escape / Stop moves** cancels.
+
+| Key | Move |
+| --- | --- |
+| A | Baby |
+| S | Forward cut |
+| D | Reverse cut |
+| F | Stab |
+| G | Chirp |
+| H | Transformer |
+| J | One-click flare |
+| K | Two-click flare |
+| L | Tear |
+| ; | Scribble |
+| Q | Crab-style cuts |
+| W | Echo scratch |
+
+Phrase timing starts from the other playing deck’s tempo, or the selected
+deck’s tempo when the other is paused. Intricate motions get additional time
+to keep audible record speed controlled. Launch remains immediate rather than
+waiting for a beat grid.
+
+**Sound length** selects more of the marked sound and stretches the gesture
+proportionally: one second of source makes a phrase four times as long as a
+quarter-second selection, at the same scratch speed. It does not squeeze a
+larger selection into a fixed interval and raise its pitch.
+
+**Scratch pace** ranges from Gentle (0.5×) through Natural (1×) to Sharp (1.5×).
+It changes subsequent gesture speed and duration independently of either
+track’s playback tempo. Natural keeps audible peaks near normal vinyl speed;
+rounded acceleration and reversals let a stroke move through slower and faster
+motion. Faster motion still raises pitch, as real scratching does. The setting
+is remembered and included in saved sets.
+
+During a phrase, the selected deck is opened over the existing mix without
+moving the main crossfader or interrupting the backing deck. On completion,
+its original channel level is restored. A paused scratch deck returns to its
+cue; a previously playing one rejoins its uninterrupted timeline. Changing
+selected decks, opening Controls or losing window focus cancels the move to
+prevent a held note from getting stuck.
+
+**ZXCV / M , . /** controls the crossfader in either keyboard mode. Choose the active bank with Fader hand under Mixer / headphones. Manual fader mode disables the letter-triggered scratch moves; the on-screen scratch pads remain playable.
+Touching the fader during a scratch phrase takes manual control, so you can cut it in and out. Holding a fader key before triggering a move also keeps it under manual control.
+
+## Compact console, record crate and sample pads
+
+The main surface keeps smaller working records, transport, scratch moves,
+eight sample pads and a fixed crossfader together. Open a deck’s **Grid · cues ·
+loops · effects** to adjust its advanced controls. **Mixer / headphones** opens
+output, cue monitoring and fader preferences; **Controls** holds the detailed
+explanations. Records still rotate and support direct dragging.
+
+**Record crate** opens an album-cover picker. It groups albums across the full
+available catalog before paging, rather than taking only the first page of
+tracks. Search by artist or album, open an album, and load a track onto A or B.
+**All tracks** keeps a conventional song search. Missing artwork has a readable
+cover placeholder; sources and files remain in their existing locations.
+
+For the sampler, play or scratch the selected deck and **hold an empty pad**.
+Release to keep the captured slice, up to eight seconds. **E R T Y U I O P**
+triggers pads 1–8 in both keyboard modes, independently of scratch and fader
+keys. Holding a playback key does not repeatedly fire it; tap again to
+retrigger. Empty-pad keys give a prompt and never start recording. A quick tap captures
+a short minimum slice. Tap a loaded pad to replay it; hitting it again retriggers
+that pad. **Shift-click** clears a pad. On touchscreens, tap **Erase pad**, then
+the pad to clear. **Stop pads** stops sample playback and finishes any capture.
+
+Pads capture the selected deck before EQ/effects and independently of the
+crossfader. Their playback goes into the master output and mix recording,
+with a separate Pad level control. They do not record the microphone or include
+other sample pads. Silent captures leave the pad empty with an explanation.
+
+Samples persist locally in this browser’s IndexedDB, separately from set JSON;
+they are not uploaded or synchronized to other browsers. If local saving is
+unavailable, the interface reports session-only storage. Clearing a pad removes
+its local sample. Set files continue to save deck references and controls.
+
+Open **Trim a sample**, choose a pad, and adjust **Start / End**, then
+**Audition**. Trimming is non-destructive and saved in this browser. Running
+audio starts before the pad UI refresh; browser/device output latency still
+applies.
+
+In the record crate, **Play / Stop** auditions a track without loading either
+deck. Only one preview plays at a time. The preview strip includes seek and
+volume controls and stays available while browsing. Loading a deck, closing the
+crate, or leaving the page stops preview playback. Auditions use the selected separate headphones output when enabled under
+**Mixer / headphones**; otherwise they use the browser's normal output.
+Changing that choice also moves a playing preview, without rerouting the main
+mix. Auditions stay outside mix recordings. Browsers without separate output
+selection retain the normal-output preview.
+
+### Scratch Lab
+
+Open **Scratch Lab** beside Stop moves. A score has two linked lanes: record
+position over the selected sound, and the fader level held until the next point.
+The audio engine rounds record acceleration between those control points.
+Click to add points, drag to reshape them, or expand **Edit precise points**.
+Start with any factory move; saving creates a browser-local custom copy. Assign
+one of the existing scratch keys to replace that pad, or leave it unassigned and
+audition from the Lab. Removing the custom move restores the factory key.
+
+**Audition move**, **Loop audition**, and **Audition edits** use the selected
+deck's marked sound and Sound length. Timing can be beat-paced or a fixed number
+of seconds; the global Scratch pace still applies. Intricate beat-paced moves
+may stretch to keep their audible motion natural. **Rejoin running timeline**
+returns a playing deck to where it would have been; untick it to continue from
+the scratched location. Closing the Lab stops its audition.
+
+**Record platter + fader** closes the Lab for a short, roughly six-second
+performance sketch. Manipulate the selected platter and crossfader, then use
+**Finish gesture**. Keep movement inside a two-second source window. Capture
+records control positions, not microphone audio, and can be refined afterward.
+Up to 32 custom moves (80 points each) stay in the current browser. Export/import
+a JSON bank to move them elsewhere; imports arrive without shortcut assignments.
+
+### Main and cue outputs
+
+**Mixer / headphones** includes separate **MAIN OUT** and **CUE OUT** selectors,
+short test tones, and **Refresh devices**. Main uses the audio context's output;
+cue uses its existing separate player. Master and headphone level remain
+independent, and crate preview follows cue when enabled, otherwise MAIN.
+No test tone enters the master recording. Device changes refresh the list
+without polling. A disconnected MAIN returns to the system default; a missing
+CUE stops cue and crate preview. Output authorization stays with the browser;
+no microphone access is requested. Unsupported controls are disabled while
+system-output playback remains available. AirPlay appears only if the browser
+exposes it as an output device. Device choices are session-local.
+
+### Human feel and four scratch marks
+
+**Human feel** adds subtle changes to motion timing, travel and audible level.
+It defaults to 3%, caps at 5%, and can be set to 0% for exact repetition. Closed
+cuts, stationary holds, phrase length and the selected sound boundary remain
+intact. Repeated phrases pick another precomputed curve; the audio thread does
+not allocate new curves or depend on browser timers. Factory and custom moves
+are preserved; variation is applied only when played.
+
+The four **Scratch marks** share their positions with that deck's four hot cues.
+Click an empty slot to save the current position. Click a filled slot to select
+its sound without starting playback. **Mark sound here** updates the selected
+slot, whether playing or paused. Each slot remembers its Sound length; Shift-click
+clears it. The existing hot-cue buttons still jump/play when activated, and also
+select that location for scratching. **Save set** keeps the four marks, lengths,
+and selection with the deck.
+
+Both waveforms show the selected sound window and its numbered start marker.
+Drag either waveform to seek. Drag inside the highlighted window to move that
+scratch mark, or Shift-drag anywhere to place it directly. The larger waveform
+holds its viewport still during a drag, then recenters. Arrow keys seek; Shift
+with an arrow marks a new location. Selecting a mark does not start the deck.
+
+### USB MIDI controllers
+
+Open **MIDI → Enable MIDI**, approve the browser's MIDI request, and select the
+input. The controller connects to the machine running the browser, even if
+another Fabric node hosts Mercury Mix. Choose an action, press **Learn**, then
+hit a pad/key. For the crossfader, learn a knob or fader sending MIDI CC.
+
+Learnable actions include all scratch keys (including custom Lab assignments),
+eight sample pads, deck selection, four scratch marks, and selected-deck
+play/pause. Scratches play one full phrase per pad hit by default; **Hold pads
+to repeat scratches** adds note-off-controlled repeats. Sample hits retrigger
+one-shots; empty sample pads never start recording. MIDI channel is part of the
+mapping, so another channel does not accidentally trigger the same action.
+
+Mappings are browser-local per controller name/manufacturer. They restore after
+choosing that controller again; access is never requested or enabled on page
+load. Switching inputs, disabling, disconnecting, losing focus, or receiving
+All Notes Off releases held scratches without stopping the main deck. Unlearn
+removes the selected action's binding. MIDI input requires browser Web MIDI
+support on HTTPS or localhost; no microphone, MIDI output, SysEx, clock sync or
+device reprogramming is requested. Controller-specific hardware testing still
+requires connecting and playing the controller.
 
 WEB READING DESK
 

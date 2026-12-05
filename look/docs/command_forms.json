@@ -905,7 +905,7 @@
   ],
   [
     "lk lock",
-    "[setup|status]",
+    "[setup|status|lock|unlock|gypsy]",
     "system",
     "PIN curtain settings and actions (not an OS lock)"
   ],
@@ -1025,9 +1025,15 @@
   ],
   [
     "lk print fortune",
-    "TEXT [--printer NAME]",
+    "[TEXT] [--printer NAME] [--paper-limit-mm MM]",
     "files",
-    "Prepare a fortune slip with lucky numbers and saved Museum artwork"
+    "Prepare an art fortune card with lucky numbers and Museum artwork"
+  ],
+  [
+    "lk print fortune-cookie",
+    "[TEXT] [--printer NAME] [--paper-limit-mm MM]",
+    "files",
+    "Prepare a compact fortune and lucky numbers without artwork"
   ],
   [
     "lk print send",
