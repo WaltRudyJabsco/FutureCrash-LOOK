@@ -85,6 +85,7 @@
       this.$("midi-learn").onclick = () => {
         if (!this.port)
           return this.message("Enable MIDI and choose an input first.");
+        this.panic();
         this.learning = this.$("midi-action").value;
         this.message(
           this.learning === "fader"
@@ -97,6 +98,7 @@
         this.message("Learn cancelled.");
       };
       this.$("midi-forget").onclick = () => {
+        this.panic();
         this.bindings = this.bindings.filter(
           (row) => row.action !== this.$("midi-action").value,
         );
@@ -262,16 +264,20 @@
         return;
       }
       const heldMode =
-        this.$("midi-hold").checked && row.action.startsWith("scratch:");
+        !!(this.$("midi-hold").checked || this.api.holdScratch?.()) &&
+        row.action.startsWith("scratch:");
       if (heldMode && this.held.has(key)) return;
       const token = "midi:" + key;
-      if (heldMode) this.held.set(key, token);
+      // Samples need note-off even in one-shot scratch mode: empty pads capture
+      // while held, filled pads still retrigger on each note-on.
+      if (heldMode || row.action.startsWith("sample:"))
+        this.held.set(key, token);
       Promise.resolve(this.api.trigger(row.action, token, heldMode)).catch(
         (error) => this.message(error.message),
       );
     }
     panic() {
-      for (const token of this.held.values()) this.api.release(token);
+      for (const token of this.held.values()) this.api.release(token, true);
       this.held.clear();
       this.api.panic();
     }

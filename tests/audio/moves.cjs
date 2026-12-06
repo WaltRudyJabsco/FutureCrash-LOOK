@@ -85,6 +85,7 @@ const longPcm = Float32Array.from({ length: 96000 }, (_, i) =>
 );
 send({ type: "load", left: longPcm, right: longPcm, rate: 48000 });
 send({ type: "seek", seconds: 0.1 });
+send({ type: "slip", value: true });
 send({ type: "play", value: true });
 send({
   type: "gesture",
@@ -209,3 +210,56 @@ console.log(
     "unchecked timeline return retains the scratched location",
   );
 }
+
+// Slip off keeps the manipulated location; slip on catches the running song.
+for (const enabled of [false, true]) {
+  const d = new Deck();
+  const tell = (data) => d.port.onmessage({ data });
+  tell({ type: "load", left: longPcm, right: longPcm, rate: 48000 });
+  tell({ type: "seek", seconds: 0.1 });
+  tell({ type: "play", value: true });
+  tell({ type: "slip", value: enabled });
+  tell({
+    type: "gesture",
+    token: 9,
+    points: moves[0].points,
+    cue: 0.7,
+    span: 0.25,
+    seconds: 0.5,
+  });
+  for (let i = 0; i < 100; i++)
+    d.process([], [[new Float32Array(128), new Float32Array(128)]]);
+  const at = d.pos;
+  tell({ type: "gesture-stop" });
+  assert.ok(Math.abs(d.pos - (enabled ? 4800 + 12800 : at)) < 1e-7);
+}
+// Optional release immediately leaves the phrase at its current position and
+// resumes forward at normal speed, even from a paused/reversed/pitched deck.
+const released = new Deck();
+const tell = (data) => released.port.onmessage({ data });
+tell({ type: "load", left: longPcm, right: longPcm, rate: 48000 });
+tell({ type: "reverse", value: true });
+tell({ type: "rate", value: 1.4 });
+tell({
+  type: "gesture",
+  token: 20,
+  points: moves[0].points,
+  cue: 0.3,
+  span: 0.25,
+  seconds: 0.5,
+});
+released.process([], [[new Float32Array(128), new Float32Array(128)]]);
+const releaseAt = released.pos;
+tell({ type: "gesture-release", token: 19, resume: true });
+assert.ok(released.gesture, "stale note-off cannot release another move");
+tell({ type: "gesture-release", token: 20, resume: true });
+assert.equal(released.gesture, null);
+assert.equal(released.playing, true);
+assert.equal(released.rate, 1);
+assert.equal(released.direction, 1);
+assert.equal(released.pos, releaseAt);
+released.process([], [[new Float32Array(128), new Float32Array(128)]]);
+assert.ok(Math.abs(released.pos - releaseAt - 128) < 1e-7);
+console.log(
+  "Slip on/off and immediate forward 1x release produce distinct, correct timelines",
+);

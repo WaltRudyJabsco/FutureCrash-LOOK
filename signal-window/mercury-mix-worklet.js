@@ -64,8 +64,10 @@ class MercuryDeck extends AudioWorkletProcessor {
         );
       }
       if (m.type === "gesture") this.startGesture(m);
-      if (m.type === "gesture-release" && this.gesture?.token === m.token)
-        this.gesture.release = true;
+      if (m.type === "gesture-release" && this.gesture?.token === m.token) {
+        if (m.resume === true) this.finishGesture(true);
+        else this.gesture.release = true;
+      }
       if (m.type === "gesture-stop") this.finishGesture();
       if (m.type === "load") {
         this.finishCapture();
@@ -201,22 +203,34 @@ class MercuryDeck extends AudioWorkletProcessor {
     this.gestureGate = 0;
     this.port.postMessage({ type: "gesture-start", token: m.token });
   }
-  finishGesture() {
+  finishGesture(resume = false) {
     const g = this.gesture;
     if (!g) return;
-    this.pos = !g.restore
-      ? this.pos
-      : this.playing
-        ? this.wrap(
-            g.original +
-              ((g.age * this.sourceRate) / sampleRate) *
-                this.rate *
-                this.direction,
-          )
-        : g.cue;
+    this.pos =
+      resume || !g.restore
+        ? this.pos
+        : this.playing && this.slip
+          ? this.wrap(
+              g.original +
+                ((g.age * this.sourceRate) / sampleRate) *
+                  this.rate *
+                  this.direction,
+            )
+          : this.playing
+            ? this.pos
+            : g.cue;
     this.pos = Math.max(0, Math.min((this.left?.length || 1) - 1, this.pos));
     this.gesture = null;
-    this.port.postMessage({ type: "gesture-end", token: g.token });
+    if (resume) {
+      this.playing = true;
+      this.direction = 1;
+      this.rate = 1;
+    }
+    this.port.postMessage({
+      type: "gesture-end",
+      token: g.token,
+      resumed: resume,
+    });
   }
   wrap(p) {
     const loop = this.loop;

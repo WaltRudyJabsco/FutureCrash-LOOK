@@ -15,6 +15,7 @@ const defaults = {
   keyboard: "moves",
   pace: 1,
   feel: 0.03,
+  scratchRelease: "finish",
 };
 let prefs = readPrefs(),
   selected = 0,
@@ -75,6 +76,7 @@ function readPrefs() {
       hamster: !!p.hamster,
       theme: p.theme === "paper" ? "paper" : "night",
       keyboard: p.keyboard === "fader" ? "fader" : "moves",
+      scratchRelease: p.scratchRelease === "play" ? "play" : "finish",
       pace: Number.isFinite(p.pace) ? D.clamp(p.pace, 0.5, 1.5) : 1,
       feel: Number.isFinite(p.feel)
         ? D.clamp(p.feel, 0, MercuryMoves.MAX_FEEL)
@@ -255,12 +257,23 @@ const audio = {
         updateGain();
       }
       if (data.type === "gesture-end" && activeMove?.token === data.token) {
+        if (data.resumed) {
+          deck.playing = true;
+          deck.pitch = 0;
+          deck.bend = 1;
+          deck.reverse = false;
+          deck.ui
+            .querySelector(".reverse")
+            .setAttribute("aria-pressed", "false");
+          applyRate(deck);
+        }
         activeMove = null;
         deck.performing = false;
         updateGain();
         renderMoves();
-        $("move-status").textContent =
-          "Phrase finished. Fader restored; ready for your next move.";
+        $("move-status").textContent = data.resumed
+          ? "Released into forward playback at 1×."
+          : "Phrase finished. Fader restored; ready for your next move.";
       }
       if (data.type === "position") {
         deck.position = data.seconds;
@@ -321,6 +334,7 @@ function applyPrefs() {
   for (const key of ["hand", "curve", "release"]) $(key).value = prefs[key];
   $("keyboard-mode").value = prefs.keyboard;
   $("move-pace").value = prefs.pace;
+  $("move-release").value = prefs.scratchRelease;
   $("move-feel").value = prefs.feel;
   $("move-feel-value").textContent = Math.round(prefs.feel * 100) + "%";
   updatePaceLabel();
@@ -404,6 +418,32 @@ function slip(deck) {
   deck.ui
     .querySelector(".slip")
     .setAttribute("aria-pressed", String(deck.slip));
+}
+function dub(deck) {
+  deck.dub = !deck.dub;
+  deck.ui.querySelector(".dub").setAttribute("aria-pressed", String(deck.dub));
+  applyFX(deck);
+  status(
+    "Deck " +
+      (deck.index ? "B" : "A") +
+      (deck.dub ? ": dub echo and reverb on." : ": dub space off."),
+  );
+}
+function cycleSoundLength() {
+  const select = $("move-span");
+  select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
+  select.onchange();
+  status("Sound length: " + select.selectedOptions[0].textContent);
+}
+function cycleScratchRelease() {
+  prefs.scratchRelease = prefs.scratchRelease === "play" ? "finish" : "play";
+  $("move-release").value = prefs.scratchRelease;
+  persist();
+  status(
+    prefs.scratchRelease === "play"
+      ? "Scratch release: play forward at 1×."
+      : "Scratch release: finish the phrase.",
+  );
 }
 function bend(deck, value) {
   deck.bend = value;
@@ -1132,16 +1172,7 @@ function bindDeck(deck) {
   q(".sync").onclick = () => sync(deck);
   q(".reverse").onclick = () => reverse(deck);
   q(".slip").onclick = () => slip(deck);
-  q(".dub").onclick = () => {
-    deck.dub = !deck.dub;
-    q(".dub").setAttribute("aria-pressed", String(deck.dub));
-    applyFX(deck);
-    status(
-      "Deck " +
-        (deck.index ? "B" : "A") +
-        (deck.dub ? ": dub echo and reverb on." : ": dub space off."),
-    );
-  };
+  q(".dub").onclick = () => dub(deck);
   q(".pitch").oninput = (e) => {
     deck.pitch = Number(e.target.value);
     applyRate(deck);
@@ -1888,6 +1919,7 @@ async function openSet(file) {
       hamster: !!p.hamster,
       theme: p.theme === "paper" ? "paper" : "night",
       keyboard: p.keyboard === "fader" ? "fader" : "moves",
+      scratchRelease: p.scratchRelease === "play" ? "play" : "finish",
       pace: Number.isFinite(p.pace) ? D.clamp(p.pace, 0.5, 1.5) : 1,
       feel: Number.isFinite(p.feel)
         ? D.clamp(p.feel, 0, MercuryMoves.MAX_FEEL)
@@ -2048,6 +2080,7 @@ async function startMove(move, key) {
     token: ++moveSerial,
     deck,
     released: false,
+    resume: false,
     manualFader: held.size > 0,
   };
   activeMove = current;
@@ -2085,7 +2118,10 @@ async function startMove(move, key) {
       restore: move.restore !== false,
     });
     if (current.released)
-      audio.send(deck, "gesture-release", { token: current.token });
+      audio.send(deck, "gesture-release", {
+        token: current.token,
+        resume: current.resume,
+      });
     $("move-status").textContent =
       (deck.index ? "B" : "A") +
       " · " +
@@ -2103,10 +2139,14 @@ async function startMove(move, key) {
     fail(error);
   }
 }
-function releaseMove(key) {
+function releaseMove(key, finishOnly = false) {
   if (activeMove?.key !== key) return;
   activeMove.released = true;
-  audio.send(activeMove.deck, "gesture-release", { token: activeMove.token });
+  activeMove.resume = !finishOnly && prefs.scratchRelease === "play";
+  audio.send(activeMove.deck, "gesture-release", {
+    token: activeMove.token,
+    resume: activeMove.resume,
+  });
 }
 for (const move of MercuryMoves.moves) {
   const button = document.createElement("button");
@@ -2176,6 +2216,11 @@ $("move-span").onchange = () => {
   if (deck.marked)
     deck.scratchSpans[deck.scratchSlot] = Number($("move-span").value);
   renderScratchMarks();
+};
+$("move-release").value = prefs.scratchRelease;
+$("move-release").onchange = (event) => {
+  prefs.scratchRelease = event.target.value === "play" ? "play" : "finish";
+  persist();
 };
 $("move-feel").oninput = (event) => {
   prefs.feel = Number(event.target.value);
@@ -2542,7 +2587,7 @@ const lab = new MercuryLab.ScratchLab({
     if (!decks[selected].track)
       throw Error("Load a track on the selected deck first.");
     await startMove(move, "lab");
-    if (!repeat) releaseMove("lab");
+    if (!repeat) releaseMove("lab", true);
   },
   stop: () => {
     if (activeMove?.key === "lab") stopMove();
@@ -2591,20 +2636,44 @@ const midi = new MercuryMidi.MercuryMidi({
       name: "Select scratch mark " + (i + 1),
     })),
     { id: "play", name: "Play / pause selected deck" },
+    { id: "dub", name: "Dub Space · selected deck" },
+    { id: "slip", name: "Slip · selected deck" },
+    { id: "reverse", name: "Reverse · selected deck" },
+    { id: "length", name: "Cycle sound length" },
+    { id: "release", name: "Toggle scratch release: finish / play" },
+    { id: "cross:0", name: "Crossfader · deck A" },
+    { id: "cross:0.5", name: "Crossfader · center" },
+    { id: "cross:1", name: "Crossfader · deck B" },
     { id: "fader", name: "Crossfader (CC)" },
   ],
   ensure: () => audio.ensure(),
+  holdScratch: () => prefs.scratchRelease === "play",
   trigger: async (action, key, hold) => {
     const [type, value] = action.split(":");
     if (type === "scratch") {
       await startMove(MercuryMoves.byKey(value), key);
-      if (!hold) releaseMove(key);
-    } else if (type === "sample") await pads.trigger(Number(value));
+      if (!hold) releaseMove(key, true);
+    } else if (type === "sample") await pads.midiPress(Number(value), key);
     else if (type === "deck") selectDeck(Number(value));
     else if (type === "mark") scratchMark(decks[selected], Number(value));
     else if (type === "play") await play(decks[selected]);
+    else if (type === "dub") dub(decks[selected]);
+    else if (type === "slip") slip(decks[selected]);
+    else if (type === "reverse") reverse(decks[selected]);
+    else if (type === "length") cycleSoundLength();
+    else if (type === "release") cycleScratchRelease();
+    else if (type === "cross") {
+      if (activeMove) activeMove.manualFader = true;
+      crossfade = Number(value);
+      updateGain();
+    }
   },
-  release: (key) => releaseMove(key),
+  release: (key, cancel = false) => {
+    pads.midiRelease(key, cancel);
+    if (cancel) {
+      if (activeMove?.key === key) stopMove();
+    } else releaseMove(key);
+  },
   panic: () => {
     if (activeMove?.key?.startsWith("midi:")) stopMove();
   },

@@ -1620,7 +1620,8 @@ is remembered and included in saved sets.
 During a phrase, the selected deck is opened over the existing mix without
 moving the main crossfader or interrupting the backing deck. On completion,
 its original channel level is restored. A paused scratch deck returns to its
-cue; a previously playing one rejoins its uninterrupted timeline. Changing
+cue. A playing deck with **Slip on** rejoins its uninterrupted timeline; with
+**Slip off**, playback continues from the manipulated location. Changing
 selected decks, opening Controls or losing window focus cancels the move to
 prevent a held note from getting stuck.
 
@@ -1687,9 +1688,9 @@ audition from the Lab. Removing the custom move restores the factory key.
 **Audition move**, **Loop audition**, and **Audition edits** use the selected
 deck's marked sound and Sound length. Timing can be beat-paced or a fixed number
 of seconds; the global Scratch pace still applies. Intricate beat-paced moves
-may stretch to keep their audible motion natural. **Rejoin running timeline**
-returns a playing deck to where it would have been; untick it to continue from
-the scratched location. Closing the Lab stops its audition.
+may stretch to keep their audible motion natural. **Honor slip / return paused cue**
+uses the deck’s Slip setting for a playing deck and returns a paused deck to its
+cue; untick it to retain the scratched location even when Slip is on. Closing the Lab stops its audition.
 
 **Record platter + fader** closes the Lab for a short, roughly six-second
 performance sketch. Manipulate the selected platter and crossfader, then use
@@ -1743,19 +1744,36 @@ hit a pad/key. For the crossfader, learn a knob or fader sending MIDI CC.
 
 Learnable actions include all scratch keys (including custom Lab assignments),
 eight sample pads, deck selection, four scratch marks, and selected-deck
-play/pause. Scratches play one full phrase per pad hit by default; **Hold pads
+play/pause, **Dub Space**, **Slip**, and **Reverse**. **Cycle sound length** steps
+through the available lengths and updates the selected scratch mark. Button-only
+controllers can use **Crossfader · deck A / center / deck B**, alongside CC faders. Scratches play one full phrase per pad hit by default; **Hold pads
 to repeat scratches** adds note-off-controlled repeats. Sample hits retrigger
-one-shots; empty sample pads never start recording. MIDI channel is part of the
+one-shots. Hold an **empty sample pad’s learned MIDI note** while the selected
+deck plays to record; release to keep up to eight seconds, just like the pointer.
+Learning consumes the assigning hit and never records. Disabling or disconnecting
+MIDI, changing inputs, or losing focus cancels an unfinished MIDI capture. MIDI channel is part of the
 mapping, so another channel does not accidentally trigger the same action.
 
 Mappings are browser-local per controller name/manufacturer. They restore after
 choosing that controller again; access is never requested or enabled on page
 load. Switching inputs, disabling, disconnecting, losing focus, or receiving
-All Notes Off releases held scratches without stopping the main deck. Unlearn
+All Notes Off cancels held MIDI scratches/captures without starting playback or
+stopping the main deck. Unlearn
 removes the selected action's binding. MIDI input requires browser Web MIDI
 support on HTTPS or localhost; no microphone, MIDI output, SysEx, clock sync or
 device reprogramming is requested. Controller-specific hardware testing still
 requires connecting and playing the controller.
+
+
+### Release a scratch into playback
+
+**On scratch release → Play forward at 1×** holds the move until you release
+its key, pointer or MIDI note, then immediately plays forward from the scratched
+position at normal speed. It resets that deck’s pitch and reverse state. MIDI
+scratches automatically use note-off in this mode; the repeat checkbox need not
+be checked. **Toggle scratch release: finish / play** can itself be MIDI-learned.
+The default **Finish phrase** behavior and all twelve scratch shapes remain.
+Scratch Lab’s one-phrase audition always finishes its phrase.
 
 WEB READING DESK
 

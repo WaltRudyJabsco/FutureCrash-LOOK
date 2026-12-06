@@ -122,6 +122,11 @@
                 <option value=".5">Long · ½ second</option>
                 <option value="1">Phrase · 1 second</option>
               </select></label
+            ><label
+              >On scratch release<select id="move-release">
+                <option value="finish">Finish phrase</option>
+                <option value="play">Play forward at 1×</option>
+              </select></label
             ><label class="scratch-pace"
               >Scratch pace<input
                 id="move-pace"
@@ -471,8 +476,8 @@
         <label><input id="lab-loop" type="checkbox" />Loop audition</label
         ><label><input id="lab-live" type="checkbox" />Audition edits</label
         ><label
-          ><input id="lab-restore" type="checkbox" checked />Rejoin running
-          timeline</label
+          ><input id="lab-restore" type="checkbox" checked />Honor slip / return
+          paused cue</label
         >
       </div>
       <div class="lab-toolbar">
@@ -547,9 +552,12 @@
         scratches</label
       >
       <p>
-        Default: one scratch phrase per hit. Samples always play once. Learn a
-        note for pads, or a MIDI CC for the crossfader. Mappings stay in this
-        browser for this controller; MIDI access stays off until enabled.
+        Default: one scratch phrase per hit. Empty sample pads record while
+        held; release to keep, up to 8 seconds. Filled pads play once. Play
+        forward at 1× holds scratches until note-off, then releases into
+        playback. Learn a note for pads, or a MIDI CC for the crossfader.
+        Mappings stay in this browser for this controller; MIDI access stays off
+        until enabled.
       </p>
       <p id="midi-status" role="status">
         MIDI disabled. No controller is required for normal keyboard and touch
