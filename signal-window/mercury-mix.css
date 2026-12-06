@@ -2413,3 +2413,35 @@ body {
 #midi-dialog > label select {
   flex: 1;
 }
+
+/* Optional controller-style geometry leaves keyboard order and mappings alone. */
+.compact-console .move-pads.pad-grid,
+.sample-pads.pad-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.compact-console .move-pads.pad-grid button {
+  min-height: 64px;
+}
+.sample-pads .pad-space {
+  display: none;
+}
+.pad-grid .pad-space {
+  display: block;
+  min-height: 64px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  opacity: 0.35;
+}
+.midi-hint,
+.sample-pads .midi-hint {
+  color: var(--b);
+  font-size: 0.65rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#pad-layout[aria-pressed="true"] {
+  background: var(--b);
+  color: var(--bg);
+}

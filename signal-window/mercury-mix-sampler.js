@@ -6,8 +6,17 @@
   const PAD_COUNT = 8,
     MAX_SECONDS = 8;
   class MercurySampler {
-    constructor({ ensure, context, selected, decks, output, status }) {
+    constructor({
+      ensure,
+      context,
+      selected,
+      decks,
+      output,
+      status,
+      onRender,
+    }) {
       Object.assign(this, { ensure, context, selected, decks, output, status });
+      this.onRender = onRender;
       this.slots = Array.from({ length: PAD_COUNT }, () => null);
       this.buttons = [];
       this.down = new Set();
@@ -50,6 +59,13 @@
         };
         document.getElementById("sample-pads").append(button);
         this.buttons.push(button);
+      }
+      // Keep the optional 3×4 grid honest: these four spaces are not sample slots.
+      for (let i = 0; i < 4; i++) {
+        const space = document.createElement("span");
+        space.className = "pad-space";
+        space.setAttribute("aria-hidden", "true");
+        document.getElementById("sample-pads").append(space);
       }
       document.getElementById("sample-level").oninput = () => {
         if (this.bus)
@@ -260,6 +276,7 @@
         );
       });
       this.renderTrim();
+      this.onRender?.();
     }
     async trigger(index) {
       if (!this.restored) await this.ready;
