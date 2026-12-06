@@ -11,6 +11,7 @@
       this.slots = Array.from({ length: PAD_COUNT }, () => null);
       this.buttons = [];
       this.down = new Set();
+      this.midiDown = new Map();
       this.capture = null;
       this.erase = false;
       this.serial = 0;
@@ -272,10 +273,46 @@
       }
       await this.play(index);
     }
-    async press(index, clear = false) {
+    async midiPress(index, token) {
+      if (!Number.isInteger(index) || index < 0 || index >= PAD_COUNT) return;
+      if (this.restored && this.slots[index]) return this.trigger(index);
+      if (this.midiDown.has(token)) return;
+      this.midiDown.set(token, index);
+      if (!this.restored) await this.ready;
+      // A release/disconnect while storage opens must not start a late capture.
+      if (this.midiDown.get(token) !== index) return;
+      if (this.slots[index]) {
+        this.midiDown.delete(token);
+        return this.trigger(index);
+      }
+      return this.press(index, false, false, token);
+    }
+    midiRelease(token, cancel = false) {
+      const index = this.midiDown.get(token);
+      if (index === undefined) return;
+      this.midiDown.delete(token);
+      if ([...this.midiDown.values()].includes(index)) return;
+      if (this.capture?.index === index && this.capture.midiToken !== token)
+        return;
+      if (cancel && this.capture?.index === index) {
+        this.capture.deck.nodes?.source.port.postMessage({
+          type: "capture-cancel",
+        });
+        this.capture = null;
+        this.down.delete(index);
+        this.render();
+        document.getElementById("sample-status").textContent =
+          "MIDI capture cancelled; pad remains empty.";
+      } else this.release(index);
+    }
+    async press(index, clear = false, allowErase = true, midiToken = null) {
       this.down.add(index);
       await this.ready;
-      if (clear || this.erase) {
+      if (midiToken && !this.midiDown.has(midiToken)) {
+        this.down.delete(index);
+        return;
+      }
+      if (clear || (allowErase && this.erase)) {
         this.erase = false;
         document
           .getElementById("erase-sample")
@@ -306,6 +343,7 @@
         deck,
         released: !this.down.has(index),
         title: deck.track.title,
+        midiToken,
       };
       this.capture = current;
       this.render();
@@ -436,6 +474,7 @@
       }
     }
     stop() {
+      for (const token of this.midiDown.keys()) this.midiRelease(token, true);
       this.down.clear();
       if (this.capture) this.release(this.capture.index);
       this.slots.forEach((slot) => slot?.voice?.stop());

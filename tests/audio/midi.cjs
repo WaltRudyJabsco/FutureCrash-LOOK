@@ -148,7 +148,16 @@ assert.equal(decode([0x90, 128, 1]), null);
     audio: { ensure: async () => {} },
     startMove: async (...args) => calls.push(["scratch", ...args]),
     releaseMove: (key) => calls.push(["release", key]),
-    pads: { trigger: async (i) => calls.push(["sample", i]) },
+    pads: {
+      midiPress: async (i, key) => calls.push(["sample", i, key]),
+      midiRelease: (key, cancel) => calls.push(["sample-release", key, cancel]),
+    },
+    prefs: { scratchRelease: "finish" },
+    dub: (deck) => calls.push(["dub", deck.index]),
+    slip: (deck) => calls.push(["slip", deck.index]),
+    reverse: (deck) => calls.push(["reverse", deck.index]),
+    cycleSoundLength: () => calls.push(["length"]),
+    cycleScratchRelease: () => calls.push(["release-mode"]),
     selectDeck: (i) => calls.push(["deck", i]),
     scratchMark: (deck, i) => calls.push(["mark", i]),
     play: async (deck) => calls.push(["play", deck]),
@@ -168,7 +177,22 @@ assert.equal(decode([0x90, 128, 1]), null);
   assert.equal(calls[0][0], "scratch");
   assert.deepEqual(calls[1], ["release", "midi:0:36"]);
   await api.trigger("sample:7", "midi:0:37", false);
-  assert.deepEqual(calls.at(-1), ["sample", 7]);
+  assert.deepEqual(calls.at(-1), ["sample", 7, "midi:0:37"]);
+  api.release("midi:0:37");
+  assert.ok(calls.some((c) => c[0] === "sample-release" && c[2] === false));
+  for (const name of ["dub", "slip", "reverse"]) {
+    scope.selected = 1;
+    await api.trigger(name, "midi:0:39", false);
+    assert.deepEqual(calls.at(-1), [name, 1]);
+  }
+  await api.trigger("length", "midi:0:39", false);
+  assert.deepEqual(calls.at(-1), ["length"]);
+  await api.trigger("release", "midi:0:39", false);
+  assert.deepEqual(calls.at(-1), ["release-mode"]);
+  await api.trigger("cross:0.5", "midi:0:39", false);
+  assert.equal(scope.crossfade, 0.5);
+  scope.prefs.scratchRelease = "play";
+  assert.equal(api.holdScratch(), true);
   await api.trigger("mark:3", "midi:0:38", false);
   assert.deepEqual(calls.at(-1), ["mark", 3]);
   api.fader(1);
