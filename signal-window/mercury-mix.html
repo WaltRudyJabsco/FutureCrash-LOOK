@@ -110,6 +110,7 @@
                 <option value="fader">Manual fader</option>
               </select></label
             >
+            <button id="pad-layout" aria-pressed="false">Pad grid 3 × 4</button>
           </header>
           <p id="move-target">Target: deck A · load a record</p>
           <div class="move-settings">
@@ -548,6 +549,16 @@
         ><button id="midi-cancel">Cancel learn</button
         ><button id="midi-forget">Unlearn action</button>
       </div>
+      <label
+        >Controller button label (optional)<input
+          id="midi-label"
+          maxlength="40"
+          placeholder="A · 4, B · 7…"
+      /></label>
+      <p>
+        Add a label before Learn to identify the hardware button on your
+        onscreen pad. Banks are labels, not automatic controller detection.
+      </p>
       <label
         ><input id="midi-hold" type="checkbox" />Hold pads to repeat
         scratches</label

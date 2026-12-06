@@ -16,6 +16,7 @@ const defaults = {
   pace: 1,
   feel: 0.03,
   scratchRelease: "finish",
+  padLayout: "keyboard",
 };
 let prefs = readPrefs(),
   selected = 0,
@@ -35,6 +36,7 @@ let prefs = readPrefs(),
   activeMove = null,
   moveSerial = 0,
   pads = null,
+  currentMidiBindings = [],
   crateMode = "albums",
   crateAlbum = null;
 const decks = [0, 1].map((index) => ({
@@ -77,6 +79,7 @@ function readPrefs() {
       hamster: !!p.hamster,
       theme: p.theme === "paper" ? "paper" : "night",
       keyboard: p.keyboard === "fader" ? "fader" : "moves",
+      padLayout: p.padLayout === "grid" ? "grid" : "keyboard",
       scratchRelease: p.scratchRelease === "play" ? "play" : "finish",
       pace: Number.isFinite(p.pace) ? D.clamp(p.pace, 0.5, 1.5) : 1,
       feel: Number.isFinite(p.feel)
@@ -331,7 +334,30 @@ function updateGain() {
   setValue($("gain-a"), Math.round(gains[0] * 100) + "%");
   setValue($("gain-b"), Math.round(gains[1] * 100) + "%");
 }
+function renderPadLayout() {
+  const grid = prefs.padLayout === "grid";
+  $("move-pads").classList.toggle("pad-grid", grid);
+  $("sample-pads").classList.toggle("pad-grid", grid);
+  $("pad-layout").setAttribute("aria-pressed", String(grid));
+}
+function renderMidiHints() {
+  document.querySelectorAll("[data-move],[data-sample]").forEach((button) => {
+    button.querySelector(".midi-hint")?.remove();
+    const action =
+      button.dataset.sample !== undefined
+        ? "sample:" + button.dataset.sample
+        : "scratch:" + MercuryMoves.byId(button.dataset.move)?.key;
+    const binding = currentMidiBindings.find((row) => row.action === action);
+    if (!binding) return;
+    const hint = document.createElement("span");
+    hint.className = "midi-hint";
+    hint.textContent =
+      binding.label || "Ch " + (binding.channel + 1) + " · " + binding.number;
+    button.append(hint);
+  });
+}
 function applyPrefs() {
+  renderPadLayout();
   if (!held.size) {
     const resting = D.releasePosition(prefs.release, selected, prefs.hamster);
     if (resting !== null) crossfade = resting;
@@ -1957,6 +1983,7 @@ async function openSet(file) {
       hamster: !!p.hamster,
       theme: p.theme === "paper" ? "paper" : "night",
       keyboard: p.keyboard === "fader" ? "fader" : "moves",
+      padLayout: p.padLayout === "grid" ? "grid" : "keyboard",
       scratchRelease: p.scratchRelease === "play" ? "play" : "finish",
       pace: Number.isFinite(p.pace) ? D.clamp(p.pace, 0.5, 1.5) : 1,
       feel: Number.isFinite(p.feel)
@@ -2266,7 +2293,7 @@ $("move-feel").oninput = (event) => {
   $("move-feel-value").textContent = Math.round(prefs.feel * 100) + "%";
   persist();
 };
-$("mark-sound").onclick = () => {
+function markSoundHere() {
   stopMove();
   const deck = decks[selected];
   if (!deck.track) {
@@ -2280,6 +2307,12 @@ $("mark-sound").onclick = () => {
     " sound marked at " +
     preciseTime(deck.cue) +
     ". Tap a move to play it.";
+}
+$("mark-sound").onclick = markSoundHere;
+$("pad-layout").onclick = () => {
+  prefs.padLayout = prefs.padLayout === "grid" ? "keyboard" : "grid";
+  persist();
+  renderPadLayout();
 };
 $("audition-sound").onclick = () => {
   const move = {
@@ -2422,6 +2455,7 @@ document.querySelectorAll(".file-button").forEach((label) =>
 );
 for (const deck of decks) bindDeck(deck);
 pads = new MercurySampler({
+  onRender: renderMidiHints,
   context: () => (audio.ready && audio.master ? audio.ctx : null),
   ensure: () => audio.ensure(),
   selected: () => selected,
@@ -2679,6 +2713,7 @@ const midi = new MercuryMidi.MercuryMidi({
     { id: "slip", name: "Slip · selected deck" },
     { id: "reverse", name: "Reverse · selected deck" },
     { id: "length", name: "Cycle sound length" },
+    { id: "mark-here", name: "Mark sound here" },
     { id: "erase-cue", name: "Erase cue · arm / cancel selected deck" },
     { id: "clear-mark", name: "Clear selected scratch mark" },
     { id: "release", name: "Toggle scratch release: finish / play" },
@@ -2689,6 +2724,10 @@ const midi = new MercuryMidi.MercuryMidi({
   ],
   ensure: () => audio.ensure(),
   holdScratch: () => prefs.scratchRelease === "play",
+  bindingsChanged: (bindings) => {
+    currentMidiBindings = bindings;
+    renderMidiHints();
+  },
   trigger: async (action, key, hold) => {
     const [type, value] = action.split(":");
     if (type === "scratch") {
@@ -2702,6 +2741,7 @@ const midi = new MercuryMidi.MercuryMidi({
     else if (type === "slip") slip(decks[selected]);
     else if (type === "reverse") reverse(decks[selected]);
     else if (type === "length") cycleSoundLength();
+    else if (type === "mark-here") markSoundHere();
     else if (type === "erase-cue") toggleCueErase(decks[selected]);
     else if (type === "clear-mark")
       scratchMark(decks[selected], decks[selected].scratchSlot, true);

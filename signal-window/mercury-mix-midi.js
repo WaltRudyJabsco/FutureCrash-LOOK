@@ -44,6 +44,8 @@
       row.number >= 0 &&
       row.number < 128 &&
       actions.has(row.action) &&
+      (row.label === undefined ||
+        (typeof row.label === "string" && row.label.length <= 40)) &&
       (row.action === "fader") === (row.type === "cc")
     );
   }
@@ -226,6 +228,7 @@
           channel: message.channel,
           number: message.number,
           action: this.learning,
+          label: this.$("midi-label").value.trim().slice(0, 40),
         };
         this.bindings = this.bindings.filter(
           (old) =>
@@ -240,6 +243,7 @@
           return this.message("Mapping bank is full.");
         this.bindings.push(row);
         this.learning = null;
+        this.$("midi-label").value = "";
         this.persist();
         this.render();
         this.message(
@@ -308,10 +312,12 @@
           " · " +
           (row.type === "note" ? "note " : "CC ") +
           row.number +
+          (row.label ? " · " + row.label : "") +
           " → " +
           this.api.actions.find((a) => a.id === row.action).name;
         list.append(item);
       }
+      this.api.bindingsChanged?.(this.bindings);
     }
   }
   root.MercuryMidi = { decode, validBinding, MercuryMidi };

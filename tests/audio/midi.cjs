@@ -64,6 +64,9 @@ assert.equal(decode([0x90, 128, 1]), null);
       { id: "sample:0", name: "Pad 1" },
       { id: "fader", name: "Fader" },
     ],
+    bindingsChanged: (rows) => {
+      api.visibleBindings = rows;
+    },
     ensure: async () => {},
     trigger: (...args) => hits.push(args),
     release: (key) => releases.push(key),
@@ -80,7 +83,11 @@ assert.equal(decode([0x90, 128, 1]), null);
     fields.get("midi-learn").onclick();
     midi.receive(data);
   }
+  scope.document.getElementById("midi-label").value = "A · 4";
   learn("sample:0", [0x90, 36, 100]);
+  assert.equal(midi.bindings[0].label, "A · 4");
+  assert.equal(api.visibleBindings[0].label, "A · 4");
+  assert.equal(fields.get("midi-label").value, "");
   assert.equal(hits.length, 0, "learning must not fire the action");
   midi.receive([0x90, 36, 100]);
   midi.receive([0x90, 36, 100]);
@@ -117,6 +124,11 @@ assert.equal(decode([0x90, 128, 1]), null);
     midi.bindings.length,
     3,
     "controller profile reloads saved mappings",
+  );
+  assert.equal(
+    midi.bindings.find((row) => row.action === "sample:0").label,
+    "A · 4",
+    "hardware labels survive reconnect",
   );
   midi.receive([0xb0, 123, 0]);
   midi.disable();
@@ -157,6 +169,7 @@ assert.equal(decode([0x90, 128, 1]), null);
     slip: (deck) => calls.push(["slip", deck.index]),
     reverse: (deck) => calls.push(["reverse", deck.index]),
     cycleSoundLength: () => calls.push(["length"]),
+    markSoundHere: () => calls.push(["mark-here"]),
     cycleScratchRelease: () => calls.push(["release-mode"]),
     selectDeck: (i) => calls.push(["deck", i]),
     scratchMark: (deck, i, clear = false) => calls.push(["mark", i, clear]),
@@ -186,6 +199,8 @@ assert.equal(decode([0x90, 128, 1]), null);
     await api.trigger(name, "midi:0:39", false);
     assert.deepEqual(calls.at(-1), [name, 1]);
   }
+  await api.trigger("mark-here", "midi:0:39", false);
+  assert.deepEqual(calls.at(-1), ["mark-here"]);
   await api.trigger("length", "midi:0:39", false);
   assert.deepEqual(calls.at(-1), ["length"]);
   await api.trigger("release", "midi:0:39", false);
