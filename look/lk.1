@@ -1505,7 +1505,9 @@ reverse the fader. Platter hand and fader hand are independent.
 - Drag a record to scratch. Touchscreens support independent pointers on both
   records. Scroll over a record to nudge; hold **Shift-T** while scrolling to scratch.
 - Drag the overview waveform to seek. Set hot cues with the four cue buttons;
-  Shift-click a cue to clear it.
+  Shift-click a cue to clear it, or tap **Erase cue** then the one hot cue or
+  scratch mark to erase. Erase switches off after one slot; tap it again to
+  cancel. **Clear cues** still clears all four on that deck.
 
 Trackpads supply browser scroll events, rather than separate physical left
 and right touch zones. Keyboard shortcuts leave typing fields alone.
@@ -1779,6 +1781,19 @@ scratches automatically use note-off in this mode; the repeat checkbox need not
 be checked. **Toggle scratch release: finish / play** can itself be MIDI-learned.
 The default **Finish phrase** behavior and all twelve scratch shapes remain.
 Scratch Lab’s one-phrase audition always finishes its phrase.
+
+
+### Clear one cue without losing the others
+
+**Erase cue** sits beside **Clear cues** on each deck and beside the four scratch
+marks. Arm it, then tap the unwanted slot. Its hot cue and scratch mark share one
+position, so both views clear that slot and its saved sound length. The other
+three stay intact. Erasing does not seek or start playback, and the next tap
+returns to normal cue behavior. Changing decks cancels an armed erase.
+
+MIDI Learn also offers **Erase cue · arm / cancel selected deck** (follow with a
+mapped scratch mark) and **Clear selected scratch mark** for direct removal of
+the current slot. Shift-click remains available for mouse users.
 
 WEB READING DESK
 

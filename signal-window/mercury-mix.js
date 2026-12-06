@@ -55,6 +55,7 @@ const decks = [0, 1].map((index) => ({
   scratchSlot: 0,
   scratchSpans: [null, null, null, null],
   marked: false,
+  eraseCue: false,
   waveView: null,
   loop: null,
   peaks: null,
@@ -292,7 +293,11 @@ const audio = {
   },
 };
 function selectDeck(index) {
-  if (index !== selected) stopMove();
+  if (index !== selected) {
+    stopMove();
+    decks[selected].eraseCue = false;
+    renderCues(decks[selected]);
+  }
   selected = index;
   restoreSoundLength(decks[index]);
   renderScratchMarks();
@@ -554,6 +559,7 @@ function restoreSoundLength(deck) {
 }
 function renderScratchMarks() {
   const deck = decks[selected];
+  $("erase-cue").setAttribute("aria-pressed", String(deck.eraseCue));
   document.querySelectorAll("[data-scratch-mark]").forEach((button) => {
     const i = Number(button.dataset.scratchMark),
       cue = deck.cues[i];
@@ -565,8 +571,9 @@ function renderScratchMarks() {
         (i + 1) +
         (cue === null ? " empty; save here" : " at " + preciseTime(cue)),
     );
-    button.title =
-      cue === null
+    button.title = deck.eraseCue
+      ? "Clear scratch mark " + (i + 1)
+      : cue === null
         ? "Save current position here"
         : "Select this sound · Shift-click to clear";
   });
@@ -598,16 +605,38 @@ function markSound(deck, seconds) {
   renderScratchMarks();
   draw(deck);
 }
+function toggleCueErase(deck) {
+  if (!deck.track) return status("Load a track before editing its cues.");
+  deck.eraseCue = !deck.eraseCue;
+  renderCues(deck);
+  renderScratchMarks();
+  status(
+    deck.eraseCue
+      ? "Deck " +
+          (deck.index ? "B" : "A") +
+          ": tap one hot cue or scratch mark to erase it. Tap Erase cue again to cancel."
+      : "Cue erase cancelled.",
+  );
+}
 function scratchMark(deck, index, clear = false) {
   if (!deck.track) return;
+  clear = clear || deck.eraseCue;
   if (activeMove?.deck === deck) stopMove();
   if (clear) {
+    deck.eraseCue = false;
     deck.cues[index] = null;
     deck.scratchSpans[index] = null;
     if (index === deck.scratchSlot) {
       deck.marked = false;
       deck.cue = deck.position;
     }
+    status(
+      "Cleared cue " +
+        (index + 1) +
+        " on deck " +
+        (deck.index ? "B" : "A") +
+        ". Other cues kept.",
+    );
   } else {
     deck.scratchSlot = index;
     if (deck.cues[index] === null) markSound(deck, deck.position);
@@ -624,6 +653,7 @@ function scratchMark(deck, index, clear = false) {
 function hotcue(deck, index, clear = false) {
   selectDeck(deck.index);
   if (!deck.track) return;
+  clear = clear || deck.eraseCue;
   const saved = deck.cues[index] !== null;
   scratchMark(deck, index, clear);
   if (!clear && saved) {
@@ -636,6 +666,9 @@ function hotcue(deck, index, clear = false) {
   }
 }
 function renderCues(deck) {
+  deck.ui
+    .querySelector(".erase-cue")
+    .setAttribute("aria-pressed", String(deck.eraseCue));
   deck.ui.querySelectorAll("[data-cue]").forEach((b) => {
     const point = deck.cues[Number(b.dataset.cue)];
     b.classList.toggle("filled", point !== null);
@@ -647,8 +680,9 @@ function renderCues(deck) {
       "aria-pressed",
       String(deck.marked && Number(b.dataset.cue) === deck.scratchSlot),
     );
-    b.title =
-      point === null
+    b.title = deck.eraseCue
+      ? "Clear hot cue " + (Number(b.dataset.cue) + 1)
+      : point === null
         ? "Set hot cue at current position"
         : "Jump to " + preciseTime(point) + " · Shift-click to clear";
   });
@@ -671,6 +705,7 @@ function stopDeck(deck) {
   deck.scratchSlot = 0;
   deck.scratchSpans = [null, null, null, null];
   deck.marked = false;
+  deck.eraseCue = false;
   deck.loop = null;
   audio.send(deck, "clear");
   deck.ui.querySelector(".platter").classList.remove("grabbed");
@@ -1199,12 +1234,15 @@ function bindDeck(deck) {
     (b) => (b.onclick = (e) => hotcue(deck, Number(b.dataset.cue), e.shiftKey)),
   );
   q(".clear-cues").onclick = () => {
+    if (activeMove?.deck === deck) stopMove();
     deck.cues = [null, null, null, null];
     deck.scratchSpans = [null, null, null, null];
     deck.marked = false;
+    deck.eraseCue = false;
     renderCues(deck);
     renderScratchMarks();
   };
+  q(".erase-cue").onclick = () => toggleCueErase(deck);
   ui.querySelectorAll("[data-loop]").forEach(
     (b) => (b.onclick = () => loop(deck, Number(b.dataset.loop))),
   );
@@ -2217,6 +2255,7 @@ $("move-span").onchange = () => {
     deck.scratchSpans[deck.scratchSlot] = Number($("move-span").value);
   renderScratchMarks();
 };
+$("erase-cue").onclick = () => toggleCueErase(decks[selected]);
 $("move-release").value = prefs.scratchRelease;
 $("move-release").onchange = (event) => {
   prefs.scratchRelease = event.target.value === "play" ? "play" : "finish";
@@ -2640,6 +2679,8 @@ const midi = new MercuryMidi.MercuryMidi({
     { id: "slip", name: "Slip · selected deck" },
     { id: "reverse", name: "Reverse · selected deck" },
     { id: "length", name: "Cycle sound length" },
+    { id: "erase-cue", name: "Erase cue · arm / cancel selected deck" },
+    { id: "clear-mark", name: "Clear selected scratch mark" },
     { id: "release", name: "Toggle scratch release: finish / play" },
     { id: "cross:0", name: "Crossfader · deck A" },
     { id: "cross:0.5", name: "Crossfader · center" },
@@ -2661,6 +2702,9 @@ const midi = new MercuryMidi.MercuryMidi({
     else if (type === "slip") slip(decks[selected]);
     else if (type === "reverse") reverse(decks[selected]);
     else if (type === "length") cycleSoundLength();
+    else if (type === "erase-cue") toggleCueErase(decks[selected]);
+    else if (type === "clear-mark")
+      scratchMark(decks[selected], decks[selected].scratchSlot, true);
     else if (type === "release") cycleScratchRelease();
     else if (type === "cross") {
       if (activeMove) activeMove.manualFader = true;

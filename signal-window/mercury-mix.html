@@ -153,6 +153,7 @@
             ><button data-scratch-mark="1">2</button
             ><button data-scratch-mark="2">3</button
             ><button data-scratch-mark="3">4</button
+            ><button id="erase-cue" aria-pressed="false">Erase cue</button
             ><output id="sound-window">Mark a sound to see its window.</output>
           </div>
           <p id="move-status" role="status">
@@ -646,7 +647,9 @@
         <dt>Hot cues 1–4</dt>
         <dd>
           Tap an empty pad to set it; tap a filled pad to jump and play.
-          Shift-click clears a pad, or use Clear cues.
+          Shift-click clears one cue. Or tap Erase cue, then the single hot cue
+          or scratch mark to clear; erase switches off afterward. Clear cues
+          clears all four on that deck.
         </dd>
       </dl>
       <p>
@@ -788,6 +791,9 @@
               <button data-cue="0">1</button><button data-cue="1">2</button
               ><button data-cue="2">3</button><button data-cue="3">4</button>
             </div>
+            <button class="erase-cue text-button" aria-pressed="false">
+              Erase cue
+            </button>
             <button class="clear-cues text-button">Clear cues</button>
           </div>
           <div>

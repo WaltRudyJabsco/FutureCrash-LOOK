@@ -159,7 +159,8 @@ assert.equal(decode([0x90, 128, 1]), null);
     cycleSoundLength: () => calls.push(["length"]),
     cycleScratchRelease: () => calls.push(["release-mode"]),
     selectDeck: (i) => calls.push(["deck", i]),
-    scratchMark: (deck, i) => calls.push(["mark", i]),
+    scratchMark: (deck, i, clear = false) => calls.push(["mark", i, clear]),
+    toggleCueErase: (deck) => calls.push(["erase-cue", deck.index]),
     play: async (deck) => calls.push(["play", deck]),
     decks: [{ index: 0 }, { index: 1 }],
     selected: 0,
@@ -194,7 +195,12 @@ assert.equal(decode([0x90, 128, 1]), null);
   scope.prefs.scratchRelease = "play";
   assert.equal(api.holdScratch(), true);
   await api.trigger("mark:3", "midi:0:38", false);
-  assert.deepEqual(calls.at(-1), ["mark", 3]);
+  assert.deepEqual(calls.at(-1), ["mark", 3, false]);
+  await api.trigger("erase-cue", "midi:0:38", false);
+  assert.deepEqual(calls.at(-1), ["erase-cue", 1]);
+  scope.decks[1].scratchSlot = 2;
+  await api.trigger("clear-mark", "midi:0:38", false);
+  assert.deepEqual(calls.at(-1), ["mark", 2, true]);
   api.fader(1);
   assert.equal(scope.crossfade, 1);
   assert.equal(scope.activeMove.manualFader, true);
