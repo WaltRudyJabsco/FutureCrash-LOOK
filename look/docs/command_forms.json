@@ -711,6 +711,18 @@
     "LO context/token budget"
   ],
   [
+    "lk studio",
+    "[--host signal|albert] [--url]",
+    "media",
+    "Mercury Studio: four-track tape, overdubs, undo and portable audio projects"
+  ],
+  [
+    "lk drums",
+    "[--host signal|albert] [--url]",
+    "media",
+    "Four-voice sixteen-step drum sequencer; pattern banks, swing and sample pads"
+  ],
+  [
     "lk gypsy",
     "[tv|status|sync|cancel]",
     "media",

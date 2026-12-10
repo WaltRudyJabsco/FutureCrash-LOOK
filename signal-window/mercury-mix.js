@@ -240,6 +240,7 @@ const audio = {
     meter.connect(this.master);
     deck.nodes = {
       source,
+      sum,
       low,
       mid,
       high,
@@ -2375,6 +2376,7 @@ function typing(target) {
   );
 }
 document.addEventListener("keydown", (e) => {
+  if (document.body.classList.contains("studio-open")) return;
   if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
   const key = e.key.toLowerCase(),
     bank = D.faderBank(prefs.hand);
@@ -2721,6 +2723,22 @@ const midi = new MercuryMidi.MercuryMidi({
     { id: "cross:0.5", name: "Crossfader · center" },
     { id: "cross:1", name: "Crossfader · deck B" },
     { id: "fader", name: "Crossfader (CC)" },
+    ...["record", "stop", "play", "undo", "drums"].map((action) => ({
+      id: "studio:" + action,
+      name:
+        "Studio · " +
+        {
+          record: "record / stop tape",
+          stop: "stop tape",
+          play: "play tape",
+          undo: "undo last take",
+          drums: "play / stop drums",
+        }[action],
+    })),
+    ...["Kick", "Snare", "Hat", "Percussion"].map((name, i) => ({
+      id: "drum:" + i,
+      name: "Drum voice · " + name,
+    })),
   ],
   ensure: () => audio.ensure(),
   holdScratch: () => prefs.scratchRelease === "play",
@@ -2742,7 +2760,16 @@ const midi = new MercuryMidi.MercuryMidi({
     else if (type === "reverse") reverse(decks[selected]);
     else if (type === "length") cycleSoundLength();
     else if (type === "mark-here") markSoundHere();
-    else if (type === "erase-cue") toggleCueErase(decks[selected]);
+    else if (type === "studio") {
+      if (value === "drums") {
+        await studio.ensure();
+        if (studio.drumTimer) studio.stopDrums();
+        else studio.startDrums(studio.ctx.currentTime + 0.06);
+      } else await studio[value]();
+    } else if (type === "drum") {
+      await studio.ensure();
+      studio.hit(Number(value), studio.ctx.currentTime, 1);
+    } else if (type === "erase-cue") toggleCueErase(decks[selected]);
     else if (type === "clear-mark")
       scratchMark(decks[selected], decks[selected].scratchSlot, true);
     else if (type === "release") cycleScratchRelease();
@@ -2767,5 +2794,48 @@ const midi = new MercuryMidi.MercuryMidi({
     updateGain();
   },
 });
+const studio = new MercuryStudio({
+  ensure: () => audio.ensure(),
+  output: () => audio.master,
+  impulse: () => audio.impulse,
+  tempo: () => decks[selected].bpm * rate(decks[selected]),
+  pad: (index) => {
+    const slot = pads.slots[index];
+    if (!slot) return null;
+    const clip = {
+      left: slot.buffer ? slot.buffer.getChannelData(0) : slot.left,
+      right: slot.buffer ? slot.buffer.getChannelData(1) : slot.right,
+    };
+    const span = MercurySampler.bounds(
+      clip.left.length / slot.rate,
+      slot.start,
+      slot.end,
+    );
+    const from = Math.floor(span.start * slot.rate),
+      to = Math.floor(span.end * slot.rate);
+    return MercuryStudioCore.resample(
+      { left: clip.left.slice(from, to), right: clip.right.slice(from, to) },
+      slot.rate,
+      audio.ctx.sampleRate,
+      audio.ctx.sampleRate * 8,
+    );
+  },
+  sources: () => {
+    if (!pads.bus) {
+      pads.bus = audio.ctx.createGain();
+      pads.bus.gain.value = Number($("sample-level").value);
+      pads.bus.connect(audio.master);
+    }
+    return {
+      "deck-a": decks[0].track ? decks[0].nodes.sum : null,
+      "deck-b": decks[1].track ? decks[1].nodes.sum : null,
+      pads: pads.slots.some(Boolean) ? pads.bus : null,
+      mix: audio.master,
+    };
+  },
+});
+if (["#tape", "#drums"].includes(location.hash))
+  studio.show(location.hash.slice(1));
+
 refreshLibrary();
 requestAnimationFrame(animate);

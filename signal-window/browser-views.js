@@ -69,8 +69,8 @@
       const result=await response.json();if(!response.ok)throw Error(result.error||'Photo save failed');return result;
     }finally{URL.revokeObjectURL(url)}
   }
-  function mixCommand(text){return /^(?:\/(?:mix|mixer)|(?:open|launch) mercury mix)[.!]?$/i.test(String(text||'').trim())}
-  function openMix(){const url=new URL('/mix',root.location.href).href;root.open(url,'_blank','noopener');return url}
+  function mixCommand(text){return /^(?:\/(?:mix|mixer|studio|drums)|(?:open|launch) mercury (?:mix|studio))[.!]?$/i.test(String(text||'').trim())}
+  function openMix(text=''){const base=/studio/i.test(text)?'/mix#tape':/drums/i.test(text)?'/mix#drums':'/mix';const url=new URL(base,root.location.href).href;root.open(url,'_blank','noopener');return url}
   function theaterCommand(text){return /^\/theater$/i.test(String(text||'').trim())}
   function openTheater(){const url=new URL('/theater',root.location.href).href;root.open(url,'_blank','noopener');return url}
   function museumCommand(text){return /^\/museum$/i.test(String(text||'').trim())}

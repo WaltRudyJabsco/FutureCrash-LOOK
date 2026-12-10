@@ -165,6 +165,12 @@ assert.equal(decode([0x90, 128, 1]), null);
       midiRelease: (key, cancel) => calls.push(["sample-release", key, cancel]),
     },
     prefs: { scratchRelease: "finish" },
+    studio: {
+      ensure: async () => {},
+      ctx: { currentTime: 0 },
+      record: async () => calls.push(["tape-record"]),
+      hit: (row) => calls.push(["drum-hit", row]),
+    },
     dub: (deck) => calls.push(["dub", deck.index]),
     slip: (deck) => calls.push(["slip", deck.index]),
     reverse: (deck) => calls.push(["reverse", deck.index]),
@@ -185,7 +191,7 @@ assert.equal(decode([0x90, 128, 1]), null);
   vm.createContext(scope);
   const source = fs.readFileSync("signal-window/mercury-mix.js", "utf8");
   const start = source.lastIndexOf("const midi =");
-  const end = source.indexOf("\nrefreshLibrary();", start);
+  const end = source.indexOf("\nconst studio =", start);
   vm.runInContext(source.slice(start, end), scope);
   await api.trigger("scratch:a", "midi:0:36", false);
   assert.equal(calls[0][0], "scratch");
@@ -199,6 +205,10 @@ assert.equal(decode([0x90, 128, 1]), null);
     await api.trigger(name, "midi:0:39", false);
     assert.deepEqual(calls.at(-1), [name, 1]);
   }
+  await api.trigger("studio:record", "midi:0:45", false);
+  assert.deepEqual(calls.at(-1), ["tape-record"]);
+  await api.trigger("drum:2", "midi:0:46", false);
+  assert.deepEqual(calls.at(-1), ["drum-hit", 2]);
   await api.trigger("mark-here", "midi:0:39", false);
   assert.deepEqual(calls.at(-1), ["mark-here"]);
   await api.trigger("length", "midi:0:39", false);

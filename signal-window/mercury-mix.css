@@ -2445,3 +2445,203 @@ body {
   background: var(--b);
   color: var(--bg);
 }
+
+/* Studio shares the console's ink and brass, with touch-sized recording controls. */
+[hidden] {
+  display: none !important;
+}
+.studio-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.studio-tabs [aria-pressed="true"] {
+  background: var(--a);
+  color: var(--bg);
+}
+.studio-open #status,
+.studio-open .session-bar {
+  display: none;
+}
+#studio-main {
+  max-width: 1500px;
+  margin: auto;
+  padding: 20px 20px 100px;
+  display: block;
+}
+.studio-heading,
+.studio-toolbar,
+.studio-transport,
+.studio-clock,
+.studio-loop,
+.drums-heading,
+.tape-track-head,
+.tape-track-controls,
+.drum-voice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.studio-heading {
+  justify-content: space-between;
+}
+.studio-heading h1 {
+  font-family: Georgia, serif;
+  font-size: 2.4rem;
+  margin: 6px 0 16px;
+}
+#studio-main label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+#studio-main button,
+#studio-main select,
+#studio-main input:not([type="range"]):not([type="checkbox"]) {
+  min-height: 38px;
+}
+#studio-main input[type="number"] {
+  width: 88px;
+}
+.studio-transport,
+.studio-clock,
+.studio-loop {
+  margin: 14px 0;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.studio-transport output {
+  font-variant-numeric: tabular-nums;
+  color: var(--a);
+  min-width: 90px;
+  font-size: 1.1rem;
+}
+#tape-record[aria-pressed="true"],
+.arm[aria-pressed="true"] {
+  background: var(--danger);
+  color: var(--bg);
+}
+#tape-play[aria-pressed="true"],
+.mute[aria-pressed="true"],
+.solo[aria-pressed="true"] {
+  background: var(--b);
+  color: var(--bg);
+}
+#tape-tracks {
+  display: grid;
+  gap: 12px;
+}
+.tape-track {
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.track-number {
+  color: var(--a);
+  font-size: 1.6rem;
+  font-family: Georgia, serif;
+}
+.track-name {
+  max-width: 240px;
+  min-width: 100px;
+  flex: 1;
+}
+.tape-track canvas {
+  width: 100%;
+  height: 70px;
+  background: var(--panel-dark);
+  border-radius: 6px;
+  margin: 12px 0;
+  display: block;
+}
+.tape-track-controls input[type="range"] {
+  width: 95px;
+}
+.track-duration,
+.studio-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.studio-input {
+  padding: 14px;
+  border: 1px solid var(--line);
+  margin-top: 16px;
+  border-radius: 8px;
+}
+#studio-status {
+  color: var(--b);
+  line-height: 1.6;
+}
+#studio-status.error {
+  color: var(--danger);
+}
+#drums-view {
+  margin-top: 20px;
+}
+.drum-row {
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.drum-voice {
+  margin-bottom: 12px;
+}
+.drum-voice input {
+  max-width: 150px;
+}
+.drum-steps {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 6px;
+}
+.drum-steps button {
+  padding: 12px 2px;
+  min-width: 0;
+}
+.drum-steps button:nth-child(4n + 1) {
+  border-left: 3px solid var(--a);
+}
+.drum-steps button[aria-pressed="true"] {
+  background: var(--a);
+  color: var(--bg);
+}
+.drum-steps button.step-now {
+  outline: 2px solid var(--b);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .drum-steps {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .studio-transport label {
+    width: 100%;
+  }
+  .studio-transport input {
+    flex: 1;
+  }
+  #studio-main {
+    padding: 12px 10px 90px;
+  }
+  .studio-heading {
+    display: block;
+  }
+  .tape-track-controls label {
+    flex: 1;
+  }
+  .studio-tabs button {
+    flex: 1;
+    padding: 8px 5px;
+    font-size: 0.75rem;
+  }
+}

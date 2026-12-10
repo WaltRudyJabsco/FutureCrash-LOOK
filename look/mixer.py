@@ -24,17 +24,17 @@ def origin(preferred=None):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog='lk mix',description='Mercury Mix: two browser-local decks, a shared fader and your Fabric music library.')
-    parser.add_argument('--host',choices=list(HOSTS));parser.add_argument('--url',action='store_true',help='Print the local browser address without opening it')
+    parser.add_argument('--view',choices=['mix','tape','drums'],default='mix');parser.add_argument('--host',choices=list(HOSTS));parser.add_argument('--url',action='store_true',help='Print the local browser address without opening it')
     args=parser.parse_args(argv)
     try:
-        url=origin(args.host)+'/mix'
+        url=origin(args.host)+'/mix'+('' if args.view=='mix' else '#'+args.view)
         if not args.url:webbrowser.open(url)
         print(url);return 0
     except (OSError,ValueError) as exc:print('Mercury Mix: '+str(exc));return 1
 
 
 def tools():
-    return [{'type':'function','function':{'name':'mix_library','description':'Find music available for Mercury Mix, the two-deck browser instrument at /mix in Signal and Albert (lk mix from a terminal). Returns real Fabric track references. Read-only: does not start playback or control an active browser mix.','parameters':{'type':'object','properties':{'query':{'type':'string','maxLength':200}},'additionalProperties':False}}}]
+    return [{'type':'function','function':{'name':'mix_library','description':'Find music available for Mercury Mix, the browser instrument at /mix in Signal and Albert: Mix decks, four-track Tape, and a sixteen-step drum sequencer. lk mix, lk studio, or lk drums open their views. Tape records browser-local decks, pads, drums or an explicitly connected microphone, and saves portable .mercury projects. Returns real Fabric track references. Read-only: does not start playback or control an active browser mix.','parameters':{'type':'object','properties':{'query':{'type':'string','maxLength':200}},'additionalProperties':False}}}]
 
 
 def run_tool(args):

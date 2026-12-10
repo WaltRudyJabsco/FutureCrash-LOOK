@@ -21978,6 +21978,8 @@ _COMMANDS = [
     ("lk clean", "", "system", "Conservative maintenance surface"),
     ("lk web", "[...]", "ai", "Web-search key/status"),
     ("lk budget", "[...]", "ai", "LO context/token budget"),
+    ("lk studio", "[--host signal|albert] [--url]", "media", "Mercury Studio: four-track tape, overdubs, undo and portable audio projects"),
+    ("lk drums", "[--host signal|albert] [--url]", "media", "Four-voice sixteen-step drum sequencer; pattern banks, swing and sample pads"),
     ("lk gypsy", "[tv|status|sync|cancel]", "media", "Gypsy Astronaut animation TV, archive progress and offline playback"),
     ("lk museum", "[desk|list|search QUERY|save ID|pin ID|sync|starter|status|cancel|slideshow] [--node NODE] [--source met|aic] [--count 1000] [--page N] [--json]", "media", "Offline museum collection, open-access discovery and artwork slideshow"),
     ("lk ytr", "[URL|desk|list|clean|sync|resolve NUMBER --keep local|remote] [--node NODE]", "media", "YouTube Radio audio-only listen-later queue"),
@@ -23301,9 +23303,9 @@ def main():
     import clipboard_shelf
     try: clipboard_shelf.ensure_watcher()
     except (OSError,clipboard_shelf.sqlite3.Error): pass
-    if len(sys.argv)>=2 and sys.argv[1] in {'mix','mixer','mercury-mix'}:
+    if len(sys.argv)>=2 and sys.argv[1] in {'mix','mixer','mercury-mix','studio','drums'}:
         import mixer
-        return mixer.main(sys.argv[2:])
+        return mixer.main((['--view','tape' if sys.argv[1]=='studio' else 'drums'] if sys.argv[1] in {'studio','drums'} else [])+sys.argv[2:])
     if len(sys.argv)>=2 and sys.argv[1]=='photo':
         import photo_capture
         return photo_capture.main(sys.argv[2:])

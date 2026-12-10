@@ -16,6 +16,8 @@
     <script src="/mix/assets/mercury-mix-lab.js" defer></script>
     <script src="/mix/assets/mercury-mix-outputs.js" defer></script>
     <script src="/mix/assets/mercury-mix-midi.js" defer></script>
+    <script src="/mix/assets/mercury-studio-core.js" defer></script>
+    <script src="/mix/assets/mercury-studio.js" defer></script>
     <script src="/mix/assets/mercury-mix.js" defer></script>
   </head>
   <body class="compact-console">
@@ -57,7 +59,15 @@
       Load a demo set or bring something from your library. Sound stays on this
       device.
     </div>
-    <main>
+    <nav class="studio-tabs" aria-label="Mercury workspace">
+      <button data-studio-tab="mix" aria-pressed="true">Mix</button
+      ><button data-studio-tab="tape" aria-pressed="false">
+        Tape · 4 tracks</button
+      ><button data-studio-tab="drums" aria-pressed="false">
+        Drums · 16 steps
+      </button>
+    </nav>
+    <main id="mix-main">
       <div class="deck-switch" role="group" aria-label="Visible deck">
         <button data-select="0" class="active">Deck A</button
         ><button data-select="1">Deck B</button
@@ -232,6 +242,7 @@
         ><span>Local audio. Shared culture.</span>
       </footer>
     </main>
+    <main id="studio-main" hidden></main>
     <dialog id="mixer-dialog" class="utility-dialog">
       <form method="dialog">
         <button class="dialog-close">Close mixer</button>
