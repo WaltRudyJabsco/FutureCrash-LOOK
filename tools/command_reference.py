@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SURFACE_PARSERS={
     'books':'books.py', 'bk':'books.py', 'ytr':'ytr.py', 'museum':'museum_desk.py',
     'photo':'photo_capture.py', 'shot':'screen_shot.py',
-    'mix':'mixer.py', 'mixer':'mixer.py', 'mercury-mix':'mixer.py',
+    'studio':'mixer.py', 'drums':'mixer.py', 'mix':'mixer.py', 'mixer':'mixer.py', 'mercury-mix':'mixer.py',
     'theater':'theater_desk.py', 'lock':'curtain_client.py',
     'lk':'curtain_client.py', 'lktl':'curtain_client.py', 'unlock':'curtain_client.py',
 }
@@ -242,7 +242,7 @@ def outputs(root=ROOT):
         reference+=f'\n{path}\n'+ '\n'.join(lines)+'\n'
         if options[path]: reference+='Parser arguments and recognized option tokens (grouped by handler):\n'+'\n'.join(options[path])+'\n'
     reference+='\nLOCAL SPEECH INPUT\n\n'+(root/'docs/TRANSCRIPTION.md').read_text().rstrip()+'\n'
-    for title,filename in [('FABRIC LOCK CURTAINS','CURTAIN.md'),('MERCURY MIX INSTRUMENT','MERCURY-MIX.md')]:
+    for title,filename in [('FABRIC LOCK CURTAINS','CURTAIN.md'),('MERCURY MIX INSTRUMENT','MERCURY-MIX.md'),('MERCURY STUDIO','MERCURY-STUDIO.md')]:
         guide=root/'docs'/filename
         if guide.is_file():reference+='\n'+title+'\n\n'+guide.read_text().rstrip()+'\n'
     reference+='\nWEB READING DESK\n\n'+(root/'docs/WEB.md').read_text().rstrip()+'\n'
@@ -361,6 +361,8 @@ def command_help_pages(root,forms,usages):
             pending=next_level
         if flags and name!='settings': parts.extend(['','RECOGNIZED FLAGS',', '.join(sorted(flags))])
         surface_help={
+            'studio':'Mercury Studio shares the Mix audio engine. Tape: four tracks with source routing, record arm, level, pan, mute/solo, reverb send, loops and undo. Drums: four voices, sixteen steps, four pattern banks and swing; copy captured sample pads into voices. Connect microphone explicitly when wanted. Projects contain PCM audio, samples and settings; Save project exports a portable .mercury file. Work stays in this browser and is not automatically Fabric-synchronized. Guide: docs/MERCURY-STUDIO.md.',
+            'drums':'Open Mercury Studio Drums. Toggle steps, choose banks A–D, set tempo/swing and assign sounds from captured Mix pads. Linked tape transport starts the beat in time with recording. Record drums to tape before exporting a tape WAV. Guide: docs/MERCURY-STUDIO.md.',
             'lktl':'They Live Easter egg: lk lktl covers reachable paired surfaces with white backgrounds and large black phrases. Displays shuffle independently; matching words across devices can occasionally occur. Unlock with the same private PIN using lk unlock; successful unlock ends with a CRT collapse. First use: lk lock setup. This is a PIN curtain, not an OS lock. Browser chat: /lktl. Guide: docs/CURTAIN.md.',
             'mix':'Mercury Mix: record crate with preview, two decks, Main/Cue outputs, scratch moves and Scratch Lab, four scratch marks, eight sample pads and MIDI Learn. Scratch keys ASDFGHJKL;QW; sample keys ERTYUIOP; crossfader ZXCV or M,./. MIDI: Chrome on HTTPS or localhost; Safari lacks Web MIDI. Enable MIDI, select a controller, choose an action, Learn, then hit a pad again to play. Scratches require a loaded track on the selected deck. Hold an empty MIDI sample pad to record; release to keep. MIDI also maps Dub Space, slip, reverse, sound-length cycling, button crossfades and scratch release mode. Slip on rejoins the running song; slip off keeps the scratch position. Optional release plays forward at 1x. MIDI Mark sound here saves the current position; optional controller labels identify mapped pads. Pad grid 3 x 4 switches layout without changing keyboard bindings. Guide: docs/MERCURY-MIX.md.',
             'lock':'Open PIN curtain settings: L lock, U unlock, P set/change PIN, G prepare AI captions, R refresh, Q back. lk lk activates; lk unlock prompts privately. Not an operating-system lock. See docs/CURTAIN.md.',

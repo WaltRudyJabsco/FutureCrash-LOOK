@@ -11,7 +11,7 @@ MAX_RESULTS=200
 CATALOG_CACHE_SECONDS=20
 _CACHE={}
 _CACHE_LOCK=threading.Lock()
-ASSETS={'mercury-mix-midi.js':'text/javascript; charset=utf-8','mercury-mix-lab.js':'text/javascript; charset=utf-8','mercury-mix-outputs.js':'text/javascript; charset=utf-8','mercury-mix-sampler.js':'text/javascript; charset=utf-8','mercury-mix-moves.js':'text/javascript; charset=utf-8','mercury-mix-monitor.js':'text/javascript; charset=utf-8','mercury-mix.html':'text/html; charset=utf-8','mercury-mix.css':'text/css; charset=utf-8',
+ASSETS={'mercury-studio-core.js':'text/javascript; charset=utf-8','mercury-studio-worklet.js':'text/javascript; charset=utf-8','mercury-studio.js':'text/javascript; charset=utf-8','mercury-mix-midi.js':'text/javascript; charset=utf-8','mercury-mix-lab.js':'text/javascript; charset=utf-8','mercury-mix-outputs.js':'text/javascript; charset=utf-8','mercury-mix-sampler.js':'text/javascript; charset=utf-8','mercury-mix-moves.js':'text/javascript; charset=utf-8','mercury-mix-monitor.js':'text/javascript; charset=utf-8','mercury-mix.html':'text/html; charset=utf-8','mercury-mix.css':'text/css; charset=utf-8',
         'mercury-mix.js':'text/javascript; charset=utf-8','mercury-mix-dsp.js':'text/javascript; charset=utf-8',
         'mercury-mix-worklet.js':'text/javascript; charset=utf-8'}
 

@@ -55,6 +55,7 @@ _lk() {
     'disk:Disk/storage inspection'
     'doc:Full generated command, option and keyboard reference'
     'doctor:Run LOOK diagnostics'
+    'drums:Four-voice sixteen-step drum sequencer; pattern banks, swing and sample pads'
     'env:Environment inspection'
     'events:Inspect LO event stream'
     'fabric:Fabric nodes, transfers, jobs, repair and update'
@@ -145,6 +146,7 @@ _lk() {
     'skills:LO learned skills'
     'sound:Sound feedback'
     'state:Inspect live state'
+    'studio:Mercury Studio — four-track tape, overdubs, undo and portable audio projects'
     'sv:Start saved ambient screensaver; Escape dismisses'
     'system:System control surface'
     'tailscale:Tailscale inspection'
@@ -537,6 +539,7 @@ _lk_catalog() {
     disk) flags=('--help'); actions=() ;;
     doc) flags=('--help'); actions=() ;;
     doctor) flags=('--help'); actions=('island') ;;
+    drums) flags=('--help' '--host' '--url' '--view'); actions=() ;;
     env) flags=('--help'); actions=() ;;
     events) flags=('--help'); actions=() ;;
     fabric) flags=('--folder' '--help' '--json' '--mount' '--name' '--path' '--role' '--yes'); actions=('alert' 'answer' 'backup' 'care' 'packet' 'qualify' 'service' 'speak' 'storage' 'submit' 'update') ;;
@@ -573,9 +576,9 @@ _lk_catalog() {
     meaty) flags=('--help'); actions=() ;;
     media) flags=('--album' '--album-artist' '--all' '--artist' '--content-kind' '--disc' '--episode' '--exact' '--help' '--json' '--kind' '--limit' '--list' '--node' '--pick' '--queue' '--relocate' '--root' '--season' '--selection' '--series' '--shuffle' '--title' '--track'); actions=('add' 'adopt' 'albums' 'artists' 'artwork' 'audio' 'browse' 'doctor' 'edit' 'find' 'identify' 'import' 'info' 'jump' 'library' 'load' 'offline' 'on' 'outputs' 'play' 'playlist' 'queue' 'repeat' 'save' 'scan' 'shuffle' 'storage' 'stream') ;;
     memory) flags=('--help' '--importance'); actions=('add' 'add-persona' 'forget') ;;
-    mercury-mix) flags=('--help' '--host' '--url'); actions=() ;;
-    mix) flags=('--help' '--host' '--url'); actions=() ;;
-    mixer) flags=('--help' '--host' '--url'); actions=() ;;
+    mercury-mix) flags=('--help' '--host' '--url' '--view'); actions=() ;;
+    mix) flags=('--help' '--host' '--url' '--view'); actions=() ;;
+    mixer) flags=('--help' '--host' '--url' '--view'); actions=() ;;
     model) flags=('--help' '--json'); actions=('current') ;;
     models) flags=('--help'); actions=() ;;
     mp) flags=('--help'); actions=() ;;
@@ -627,6 +630,7 @@ _lk_catalog() {
     skills) flags=('--help'); actions=('add' 'forget') ;;
     sound) flags=('--help'); actions=() ;;
     state) flags=('--help'); actions=() ;;
+    studio) flags=('--help' '--host' '--url' '--view'); actions=() ;;
     sv) flags=('--help'); actions=() ;;
     system) flags=('--help'); actions=() ;;
     tailscale) flags=('--help'); actions=() ;;

@@ -333,3 +333,10 @@ names for the hardware, not automatic detection of the controller’s active ban
 
 **Mark sound here** is MIDI-learnable too. It saves the selected deck’s current
 position into its selected scratch-mark slot, exactly like the onscreen button.
+
+## Tape and Drums
+
+The **Tape · 4 tracks** and **Drums · 16 steps** tabs open Mercury Studio in the
+same audio engine. Record decks, pads, drums or an explicitly connected input;
+overwrite a section, undo a take, and save a portable project with its audio.
+Start with `lk studio` or `lk drums`. See [Mercury Studio](MERCURY-STUDIO.md).

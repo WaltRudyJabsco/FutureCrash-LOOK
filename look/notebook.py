@@ -33,6 +33,8 @@ except ImportError:
 FABRIC_ACTIONS={
  'notes':('Notes workspace',('notes',),('notebook_list','notebook_read'),'Choose a note or task.'),
  'gypsy':('Gypsy Astronaut TV',('gypsy',),(),'Watch the saved animation collection.'),
+ 'studio':('Mercury Studio',('studio',),('mix_library',),'Open four-track Tape with source routing, undo and portable projects.'),
+ 'drums':('Mercury Drums',('drums',),('mix_library',),'Open four drum voices, sixteen steps, pattern banks and swing.'),
  'mix':('Mercury Mix',('mix',),('mix_library',),'Open the two-deck browser instrument, with the shared fader and Fabric music.'),
  'museum':('Museum',('museum',),('museum_search',),'Which artist, title or subject?'),
  'books':('Mercury Reader',('books',),('books_shelf','books_lookup'),'Which book would you like?'),
