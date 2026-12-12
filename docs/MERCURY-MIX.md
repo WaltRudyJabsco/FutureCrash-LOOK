@@ -371,3 +371,15 @@ Projects/recovery/mappings remain browser-local. Mix sets still reference
 local files (select those files again after opening); Tape projects contain
 their recorded audio. Fabric tracks in imported Mix sets must be supplied
 locally. Included README explains browser, size and recording limits.
+
+## Quick start and web hosting
+
+Standalone visitors get a short non-modal first-visit guide for local music,
+scratch moves and MIDI Learn. Dismiss guide remembers that choice in this
+browser; Quick start reopens it anytime. It never starts audio or requests
+hardware access. Fabric users can open it on demand without an automatic prompt.
+
+`python3 tools/package_mercury_mix.py --web-only` produces
+`artifacts/releases/Mercury-Mix-Web.zip`. Upload the contents of its Mercury Mix
+folder to an HTTPS web directory, keeping assets beside index.html. Visitors
+need only a browser; the web package contains no Python or desktop launchers.

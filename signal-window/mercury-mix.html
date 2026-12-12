@@ -36,6 +36,12 @@
         ><button id="mixer-open">Mixer / headphones</button
         ><button id="midi-open">MIDI</button
         ><button id="moves-shortcut">Pads ↓</button
+        ><button
+          id="quick-start-open"
+          aria-controls="quick-start"
+          aria-expanded="false"
+        >
+          Quick start</button
         ><button id="controls">Controls</button
         ><button id="fullscreen" aria-label="Toggle full screen">
           Full screen</button
@@ -60,6 +66,47 @@
       Load a demo set or bring something from your library. Sound stays on this
       device.
     </div>
+    <section
+      id="quick-start"
+      class="quick-start"
+      aria-labelledby="quick-start-title"
+      hidden
+    >
+      <header>
+        <div>
+          <span class="eyebrow">A MINUTE TO GET GOING</span>
+          <h2 id="quick-start-title">Your first mix</h2>
+        </div>
+        <button id="quick-start-dismiss">Dismiss guide</button>
+      </header>
+      <ol>
+        <li>
+          <strong>Load your music</strong>
+          <p>Open Record crate, then Add audio files. Or try the Demo set.</p>
+          <button id="quick-start-music">Open crate</button>
+        </li>
+        <li>
+          <strong>Try a scratch</strong>
+          <p>
+            Select a deck, find a sound, press Mark sound here. Tap a scratch
+            move; hold to repeat.
+          </p>
+          <button id="quick-start-scratch">Show scratch moves</button>
+        </li>
+        <li>
+          <strong>Map a MIDI pad</strong>
+          <p>
+            In Chrome: MIDI, Enable MIDI, choose a controller and action, then
+            Learn. Hit a pad to map it; hit again to play.
+          </p>
+          <button id="quick-start-midi">Open MIDI</button>
+        </li>
+      </ol>
+      <p class="quick-start-note">
+        Music stays on your device. Dismiss now; reopen anytime with Quick
+        start.
+      </p>
+    </section>
     <nav class="studio-tabs" aria-label="Mercury workspace">
       <button data-studio-tab="mix" aria-pressed="true">Mix</button
       ><button data-studio-tab="tape" aria-pressed="false">
