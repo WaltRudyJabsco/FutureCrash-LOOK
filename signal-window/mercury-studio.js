@@ -388,7 +388,9 @@
           C.resample(c, previous, this.rate, this.rate * 8),
         );
       }
-      await ctx.audioWorklet.addModule("/mix/assets/mercury-studio-worklet.js");
+      await ctx.audioWorklet.addModule(
+        this.api.workletURL?.() || "/mix/assets/mercury-studio-worklet.js",
+      );
       this.node = new AudioWorkletNode(ctx, "mercury-tape", {
         numberOfInputs: 4,
         numberOfOutputs: 4,

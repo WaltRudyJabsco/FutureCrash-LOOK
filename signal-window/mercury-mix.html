@@ -6,6 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
+    <meta name="mercury-assets" content="/mix/assets/" />
     <meta name="theme-color" content="#101416" />
     <title>Mercury Mix · Fabric</title>
     <link rel="stylesheet" href="/mix/assets/mercury-mix.css" />
@@ -582,6 +583,24 @@
         Mappings stay in this browser for this controller; MIDI access stays off
         until enabled.
       </p>
+      <label
+        >Velocity sensitivity <output id="midi-sensitivity-value"></output>
+        <input
+          id="midi-sensitivity"
+          aria-label="Velocity sensitivity"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="75"
+        />
+      </label>
+      <p>
+        Soft hits soften samples and drums and reduce scratch travel and attack
+        without changing phrase timing. Human variation is separate. Set
+        sensitivity to Off for fixed strength.
+      </p>
+      <p id="midi-last-hit">Hit a mapped pad to see its velocity.</p>
       <p id="midi-status" role="status">
         MIDI disabled. No controller is required for normal keyboard and touch
         controls.

@@ -340,3 +340,34 @@ The **Tape · 4 tracks** and **Drums · 16 steps** tabs open Mercury Studio in t
 same audio engine. Record decks, pads, drums or an explicitly connected input;
 overwrite a section, undo a take, and save a portable project with its audio.
 Start with `lk studio` or `lk drums`. See [Mercury Studio](MERCURY-STUDIO.md).
+
+## Velocity and standalone use
+
+MIDI Learn now includes **Velocity sensitivity** (default 75%). Softer hits
+reduce scratch travel and attack while preserving phrase duration, fader cut
+timing and the selected Human feel. Samples and drum voices respond in level,
+without pitch or trim changes. Set sensitivity to Off for the old fixed strength;
+keyboard and pointer hits retain full strength. Last hit displays the raw MIDI
+velocity, useful for checking controllers that transmit a fixed value. The
+setting is saved independently of controller mappings and human variation.
+
+Build a shareable standalone edition with:
+
+```sh
+python3 tools/package_mercury_mix.py
+```
+
+This produces `artifacts/releases/Mercury-Mix-Standalone.zip`. Unzip it and use
+the included Mac/Windows launcher, or run `python3 serve.py`. Python 3 is the
+only launcher requirement; no extra packages, Fabric or account are needed.
+The server binds only to this computer. Alternatively host the extracted
+`index.html`, `assets/`, and `README.txt` on an HTTPS static site, including
+under a subdirectory. Opening the HTML directly with `file://` is unsupported.
+
+The package contains the same Mix, Tape, Drums, MIDI, Scratch Lab and original
+demos. Add audio files supplies local music; remote Fabric catalog controls
+are hidden and no catalog API is requested. Local audio is not uploaded.
+Projects/recovery/mappings remain browser-local. Mix sets still reference
+local files (select those files again after opening); Tape projects contain
+their recorded audio. Fabric tracks in imported Mix sets must be supplied
+locally. Included README explains browser, size and recording limits.

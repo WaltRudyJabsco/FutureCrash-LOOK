@@ -6,6 +6,14 @@ const D = MercuryDSP,
   MAX_TRACK_SECONDS = 480,
   SOURCE_RATE = 32000,
   MAX_RECORD_SECONDS = 1800;
+const STANDALONE =
+  document.querySelector('meta[name="mercury-standalone"]')?.content === "true";
+const assetURL = (name) =>
+  new URL(
+    (document.querySelector('meta[name="mercury-assets"]')?.content ||
+      "/mix/assets/") + name,
+    document.baseURI,
+  ).href;
 const defaults = {
   hand: "left",
   curve: "smooth",
@@ -147,7 +155,7 @@ const audio = {
         "This browser does not support the audio engine. Try a current Safari, Chrome or Firefox.",
       );
     }
-    await ctx.audioWorklet.addModule("/mix/assets/mercury-mix-worklet.js");
+    await ctx.audioWorklet.addModule(assetURL("mercury-mix-worklet.js"));
     this.master = ctx.createGain();
     this.master.gain.value = masterVolume;
     const limiter = ctx.createDynamicsCompressor();
@@ -751,7 +759,10 @@ function metadata(deck) {
     track = deck.track;
   q(".track-title").textContent = track?.title || "Find your next record.";
   q(".track-artist").textContent =
-    track?.artist || "Fabric library · local files · original demos";
+    track?.artist ||
+    (STANDALONE
+      ? "Local files · original demos"
+      : "Fabric library · local files · original demos");
   q(".source").textContent = track
     ? track.kind === "demo"
       ? "MERCURY ORIGINAL"
@@ -1802,6 +1813,15 @@ function renderLibrary() {
       "Load either deck. Your library files stay where they are.";
 }
 async function refreshLibrary(append = false) {
+  if (STANDALONE) {
+    library = [];
+    libraryTotal = 0;
+    renderLibrary();
+    $("library-status").textContent =
+      "Your music stays on this device. Add audio files or try the Demo set.";
+    return;
+  }
+
   const serial = ++libraryRequest;
   libraryAbort?.abort();
   const controller = new AbortController();
@@ -2008,6 +2028,7 @@ async function openSet(file) {
         artist: "Mercury sessions · original demo",
       });
     else if (
+      !STANDALONE &&
       track?.kind === "fabric" &&
       typeof track.id === "string" &&
       typeof track.node === "string" &&
@@ -2028,7 +2049,7 @@ async function openSet(file) {
       deck.track = null;
       deck.duration = 0;
       metadata(deck);
-      localMissing = localMissing || track?.kind === "local";
+      localMissing = localMissing || ["local", "fabric"].includes(track?.kind);
       continue;
     }
     if (!loaded)
@@ -2129,7 +2150,7 @@ function stopMove() {
   updateGain();
   renderMoves();
 }
-async function startMove(move, key) {
+async function startMove(move, key, intensity = 1) {
   const deck = decks[selected];
   if (!deck.track) {
     status("Load a track on the selected deck, then mark a sound to scratch.");
@@ -2180,7 +2201,7 @@ async function startMove(move, key) {
     audio.send(deck, "gesture", {
       token: current.token,
       cue: deck.cue,
-      ...phrase,
+      ...MercuryMoves.express(phrase, intensity),
       restore: move.restore !== false,
     });
     if (current.released)
@@ -2746,12 +2767,13 @@ const midi = new MercuryMidi.MercuryMidi({
     currentMidiBindings = bindings;
     renderMidiHints();
   },
-  trigger: async (action, key, hold) => {
+  trigger: async (action, key, hold, intensity = 1) => {
     const [type, value] = action.split(":");
     if (type === "scratch") {
-      await startMove(MercuryMoves.byKey(value), key);
+      await startMove(MercuryMoves.byKey(value), key, intensity);
       if (!hold) releaseMove(key, true);
-    } else if (type === "sample") await pads.midiPress(Number(value), key);
+    } else if (type === "sample")
+      await pads.midiPress(Number(value), key, intensity);
     else if (type === "deck") selectDeck(Number(value));
     else if (type === "mark") scratchMark(decks[selected], Number(value));
     else if (type === "play") await play(decks[selected]);
@@ -2768,7 +2790,7 @@ const midi = new MercuryMidi.MercuryMidi({
       } else await studio[value]();
     } else if (type === "drum") {
       await studio.ensure();
-      studio.hit(Number(value), studio.ctx.currentTime, 1);
+      studio.hit(Number(value), studio.ctx.currentTime, intensity);
     } else if (type === "erase-cue") toggleCueErase(decks[selected]);
     else if (type === "clear-mark")
       scratchMark(decks[selected], decks[selected].scratchSlot, true);
@@ -2795,6 +2817,7 @@ const midi = new MercuryMidi.MercuryMidi({
   },
 });
 const studio = new MercuryStudio({
+  workletURL: () => assetURL("mercury-studio-worklet.js"),
   ensure: () => audio.ensure(),
   output: () => audio.master,
   impulse: () => audio.impulse,

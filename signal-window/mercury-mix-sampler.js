@@ -278,7 +278,7 @@
       this.renderTrim();
       this.onRender?.();
     }
-    async trigger(index) {
+    async trigger(index, intensity = 1) {
       if (!this.restored) await this.ready;
       if (!Number.isInteger(index) || index < 0 || index >= PAD_COUNT) return;
       if (!this.slots[index]) {
@@ -288,11 +288,12 @@
           " is empty. Hold it with the pointer while a deck plays to capture a sample.";
         return;
       }
-      await this.play(index);
+      await this.play(index, intensity);
     }
-    async midiPress(index, token) {
+    async midiPress(index, token, intensity = 1) {
       if (!Number.isInteger(index) || index < 0 || index >= PAD_COUNT) return;
-      if (this.restored && this.slots[index]) return this.trigger(index);
+      if (this.restored && this.slots[index])
+        return this.trigger(index, intensity);
       if (this.midiDown.has(token)) return;
       this.midiDown.set(token, index);
       if (!this.restored) await this.ready;
@@ -300,9 +301,9 @@
       if (this.midiDown.get(token) !== index) return;
       if (this.slots[index]) {
         this.midiDown.delete(token);
-        return this.trigger(index);
+        return this.trigger(index, intensity);
       }
-      return this.press(index, false, false, token);
+      return this.press(index, false, false, token, intensity);
     }
     midiRelease(token, cancel = false) {
       const index = this.midiDown.get(token);
@@ -322,7 +323,13 @@
           "MIDI capture cancelled; pad remains empty.";
       } else this.release(index);
     }
-    async press(index, clear = false, allowErase = true, midiToken = null) {
+    async press(
+      index,
+      clear = false,
+      allowErase = true,
+      midiToken = null,
+      intensity = 1,
+    ) {
       this.down.add(index);
       await this.ready;
       if (midiToken && !this.midiDown.has(midiToken)) {
@@ -339,7 +346,7 @@
       }
       if (this.slots[index]) {
         try {
-          await this.play(index);
+          await this.play(index, intensity);
         } catch (error) {
           this.status(error.message, true);
         }
@@ -437,7 +444,7 @@
           "Sample ready for this session; local saving failed.";
       }
     }
-    async play(index) {
+    async play(index, intensity = 1) {
       // An active instrument starts sound before any UI work or promise wait.
       let ctx = this.context?.();
       if (!ctx || ctx.state !== "running") ctx = await this.ensure();
@@ -454,10 +461,16 @@
       slot.voice?.stop();
       const voice = ctx.createBufferSource();
       voice.buffer = slot.buffer;
-      voice.connect(this.bus);
+      const gain = ctx.createGain();
+      gain.gain.value = Number.isFinite(intensity)
+        ? Math.max(0, Math.min(1, intensity))
+        : 1;
+      voice.connect(gain);
+      gain.connect(this.bus);
       slot.voice = voice;
       voice.onended = () => {
         voice.disconnect();
+        gain.disconnect();
         if (slot.voice === voice) {
           slot.voice = null;
           this.paintSoon();
