@@ -75,3 +75,19 @@ def test_launcher_serves_worklets_and_rejects_api_uploads_and_traversal(package,
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_web_only_package_can_be_uploaded_without_python(tmp_path):
+    builder = module(ROOT / 'tools/package_mercury_mix.py', 'mix_web_package')
+    archive = builder.build(tmp_path / 'Web.zip', web_only=True)
+    with zipfile.ZipFile(archive) as z:
+        paths = {n.removeprefix('Mercury Mix/') for n in z.namelist()}
+        assert {'index.html', 'README.txt', 'build.json'} <= paths
+        assert not any(p.endswith(('.py', '.command', '.bat')) for p in paths)
+        html = z.read('Mercury Mix/index.html').decode()
+        assert 'quick-start-dismiss' in html and 'quick-start-open' in html
+        assert 'quick-start-midi' in html and 'quick-start-music' in html
+        assert 'HOSTING ON YOUR OWN WEBSITE' in z.read('Mercury Mix/README.txt').decode()
+        manifest = json.loads(z.read('Mercury Mix/build.json'))
+        for name, digest in manifest['files'].items():
+            assert hashlib.sha256(z.read('Mercury Mix/' + name)).hexdigest() == digest

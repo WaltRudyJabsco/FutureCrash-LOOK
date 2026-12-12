@@ -13,7 +13,7 @@ ASSETS = ROOT / 'signal-window'
 PACKAGE = ROOT / 'standalone/mercury-mix'
 
 
-def files():
+def files(web_only=False):
     html = (ASSETS / 'mercury-mix.html').read_text()
     names = set(re.findall(r'/mix/assets/([\w.-]+)', html))
     names.update({'mercury-mix-worklet.js', 'mercury-studio-worklet.js'})
@@ -29,8 +29,11 @@ def files():
     html = html.replace('<div class="crate-search">', '<div class="crate-search" hidden>')
     html = html.replace('<button id="refresh">', '<button id="refresh" hidden>')
     payload['index.html'] = html.encode()
-    for name in ('serve.py', 'Start Mercury Mix.command', 'Start Mercury Mix.bat', 'README.txt'):
-        payload[name] = (PACKAGE / name).read_bytes()
+    if web_only:
+        payload['README.txt'] = (PACKAGE / 'WEB-README.txt').read_bytes()
+    else:
+        for name in ('serve.py', 'Start Mercury Mix.command', 'Start Mercury Mix.bat', 'README.txt'):
+            payload[name] = (PACKAGE / name).read_bytes()
     try:
         commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
@@ -40,13 +43,13 @@ def files():
     return payload
 
 
-def build(destination):
+def build(destination, web_only=False):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + '.tmp')
     try:
         with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-            for name, raw in sorted(files().items()):
+            for name, raw in sorted(files(web_only=web_only).items()):
                 info = zipfile.ZipInfo('Mercury Mix/' + name, (1980, 1, 1, 0, 0, 0))
                 info.create_system = 3
                 info.external_attr = (0o100755 if name.endswith('.command') else 0o100644) << 16
@@ -61,5 +64,8 @@ def build(destination):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'artifacts/releases/Mercury-Mix-Standalone.zip')
+    parser.add_argument('--web-only', action='store_true', help='Package only public website files; no Python or desktop launchers')
     args = parser.parse_args()
-    print(build(args.output))
+    if args.web_only and args.output == ROOT / 'artifacts/releases/Mercury-Mix-Standalone.zip':
+        args.output = ROOT / 'artifacts/releases/Mercury-Mix-Web.zip'
+    print(build(args.output, web_only=args.web_only))

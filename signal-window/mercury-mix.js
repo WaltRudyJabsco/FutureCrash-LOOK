@@ -2860,5 +2860,59 @@ const studio = new MercuryStudio({
 if (["#tape", "#drums"].includes(location.hash))
   studio.show(location.hash.slice(1));
 
+function setupQuickStart() {
+  const key = "mercury.mix.quick-start.v1",
+    panel = $("quick-start"),
+    opener = $("quick-start-open");
+  let dismissed = false;
+  try {
+    dismissed = localStorage.getItem(key) === "dismissed";
+  } catch {}
+  const show = (visible, focus = false) => {
+    panel.hidden = !visible;
+    opener.setAttribute("aria-expanded", String(visible));
+    if (focus) {
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      $("quick-start-dismiss").focus({ preventScroll: true });
+    }
+  };
+  const dismiss = () => {
+    const hadFocus = panel.contains(document.activeElement);
+    show(false);
+    try {
+      localStorage.setItem(key, "dismissed");
+    } catch {}
+    if (hadFocus) opener.focus({ preventScroll: true });
+  };
+  opener.onclick = () => {
+    if (panel.hidden) show(true, true);
+    else dismiss();
+  };
+  $("quick-start-dismiss").onclick = dismiss;
+  $("quick-start-music").onclick = () => {
+    show(false);
+    openCrate();
+  };
+  $("quick-start-scratch").onclick = () => {
+    show(false);
+    studio.show("mix");
+    $("moves-shortcut").click();
+  };
+  $("quick-start-midi").onclick = () => {
+    show(false);
+    $("midi-open").click();
+  };
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    }
+  });
+  // Returning Fabric users get the same help on demand, without a new interruption.
+  show(STANDALONE && !dismissed);
+}
+setupQuickStart();
+
 refreshLibrary();
 requestAnimationFrame(animate);
