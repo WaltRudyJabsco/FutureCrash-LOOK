@@ -261,7 +261,25 @@
       ),
     };
   }
+  function express(phrase, intensity = 1) {
+    intensity = Number.isFinite(intensity)
+      ? Math.max(0, Math.min(1, intensity))
+      : 1;
+    if (intensity === 1) return phrase;
+    const travel = 0.55 + 0.45 * intensity,
+      level = 0.65 + 0.35 * intensity;
+    const soften = (points) =>
+      points.map(([t, p, gain, ...motion]) => [t, p, gain * level, ...motion]);
+    // Keep cut times, holds, pitch budget and random seed; only scale travel/attack.
+    return {
+      ...phrase,
+      span: phrase.span * travel,
+      points: soften(phrase.points),
+      ...(phrase.variants ? { variants: phrase.variants.map(soften) } : {}),
+    };
+  }
   root.MercuryMoves = {
+    express,
     moves,
     vary,
     randomSource,

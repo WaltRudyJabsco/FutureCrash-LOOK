@@ -33,6 +33,16 @@
     if (kind === 176) return { type: "cc", channel, number: a, value: b };
     return null;
   }
+  // Sensitivity changes the response to the player's hit, never human variation.
+  function strength(value, sensitivity = 0.75) {
+    const hit = Number.isFinite(value)
+      ? Math.max(1, Math.min(127, value)) / 127
+      : 1;
+    const amount = Number.isFinite(sensitivity)
+      ? Math.max(0, Math.min(1, sensitivity))
+      : 0.75;
+    return 1 - amount * (1 - hit);
+  }
   function validBinding(row, actions) {
     return (
       row &&
@@ -108,6 +118,40 @@
         this.render();
       };
       this.$("midi-hold").onchange = () => this.panic();
+      this.sensitivity = 0.75;
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem(STORAGE + "-velocity") || "null",
+        );
+        if (Number.isFinite(saved))
+          this.sensitivity = Math.max(0, Math.min(1, saved));
+      } catch {}
+      const sensitivity = this.$("midi-sensitivity"),
+        display = this.$("midi-sensitivity-value");
+      const showSensitivity = () => {
+        display.textContent = this.sensitivity
+          ? Math.round(this.sensitivity * 100) + "%"
+          : "Off · fixed strength";
+      };
+      sensitivity.value = this.sensitivity * 100;
+      showSensitivity();
+      sensitivity.oninput = () => {
+        this.sensitivity = Math.max(
+          0,
+          Math.min(1, Number(sensitivity.value) / 100 || 0),
+        );
+        showSensitivity();
+        try {
+          localStorage.setItem(
+            STORAGE + "-velocity",
+            JSON.stringify(this.sensitivity),
+          );
+        } catch {
+          this.message(
+            "Velocity changed for this session; local saving unavailable.",
+          );
+        }
+      };
       this.$("midi-dialog").addEventListener("close", () => {
         this.learning = null;
       });
@@ -276,9 +320,16 @@
       // while held, filled pads still retrigger on each note-on.
       if (heldMode || row.action.startsWith("sample:"))
         this.held.set(key, token);
-      Promise.resolve(this.api.trigger(row.action, token, heldMode)).catch(
-        (error) => this.message(error.message),
-      );
+      this.$("midi-last-hit").textContent =
+        "Last hit: " + message.value + " / 127";
+      Promise.resolve(
+        this.api.trigger(
+          row.action,
+          token,
+          heldMode,
+          strength(message.value, this.sensitivity),
+        ),
+      ).catch((error) => this.message(error.message));
     }
     panic() {
       for (const token of this.held.values()) this.api.release(token, true);
@@ -320,5 +371,5 @@
       this.api.bindingsChanged?.(this.bindings);
     }
   }
-  root.MercuryMidi = { decode, validBinding, MercuryMidi };
+  root.MercuryMidi = { strength, decode, validBinding, MercuryMidi };
 })(globalThis);

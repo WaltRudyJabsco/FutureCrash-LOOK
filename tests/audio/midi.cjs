@@ -161,7 +161,8 @@ assert.equal(decode([0x90, 128, 1]), null);
     startMove: async (...args) => calls.push(["scratch", ...args]),
     releaseMove: (key) => calls.push(["release", key]),
     pads: {
-      midiPress: async (i, key) => calls.push(["sample", i, key]),
+      midiPress: async (i, key, intensity) =>
+        calls.push(["sample", i, key, intensity]),
       midiRelease: (key, cancel) => calls.push(["sample-release", key, cancel]),
     },
     prefs: { scratchRelease: "finish" },
@@ -169,7 +170,7 @@ assert.equal(decode([0x90, 128, 1]), null);
       ensure: async () => {},
       ctx: { currentTime: 0 },
       record: async () => calls.push(["tape-record"]),
-      hit: (row) => calls.push(["drum-hit", row]),
+      hit: (row, at, intensity) => calls.push(["drum-hit", row, intensity]),
     },
     dub: (deck) => calls.push(["dub", deck.index]),
     slip: (deck) => calls.push(["slip", deck.index]),
@@ -197,7 +198,7 @@ assert.equal(decode([0x90, 128, 1]), null);
   assert.equal(calls[0][0], "scratch");
   assert.deepEqual(calls[1], ["release", "midi:0:36"]);
   await api.trigger("sample:7", "midi:0:37", false);
-  assert.deepEqual(calls.at(-1), ["sample", 7, "midi:0:37"]);
+  assert.deepEqual(calls.at(-1), ["sample", 7, "midi:0:37", 1]);
   api.release("midi:0:37");
   assert.ok(calls.some((c) => c[0] === "sample-release" && c[2] === false));
   for (const name of ["dub", "slip", "reverse"]) {
@@ -208,7 +209,13 @@ assert.equal(decode([0x90, 128, 1]), null);
   await api.trigger("studio:record", "midi:0:45", false);
   assert.deepEqual(calls.at(-1), ["tape-record"]);
   await api.trigger("drum:2", "midi:0:46", false);
-  assert.deepEqual(calls.at(-1), ["drum-hit", 2]);
+  assert.deepEqual(calls.at(-1), ["drum-hit", 2, 1]);
+  await api.trigger("scratch:a", "midi:0:40", true, 0.25);
+  assert.equal(calls.at(-1).at(-1), 0.25);
+  await api.trigger("sample:0", "midi:0:40", false, 0.3);
+  assert.equal(calls.at(-1).at(-1), 0.3);
+  await api.trigger("drum:0", "midi:0:40", false, 0.4);
+  assert.equal(calls.at(-1).at(-1), 0.4);
   await api.trigger("mark-here", "midi:0:39", false);
   assert.deepEqual(calls.at(-1), ["mark-here"]);
   await api.trigger("length", "midi:0:39", false);
