@@ -91,6 +91,12 @@ const tape = {
   const defaults = S.marks({
     cues: [0.1, null, 0.8, null],
     scratchSpans: [0.25, null, 0.5, null],
+    scratchSettings: [
+      { release: "finish", pace: 0.8, feel: 0.02 },
+      null,
+      null,
+      null,
+    ],
     note: "original",
   });
   const set = {
@@ -101,6 +107,12 @@ const tape = {
       {
         track: { kind: "local", localKey: key, localName: "record.wav" },
         cues: [0.3, 0.5, null, null],
+        scratchSettings: [
+          { release: "play", pace: 1.2, feel: 0.04 },
+          null,
+          null,
+          null,
+        ],
         recordNote: "project override",
       },
       {},
@@ -152,6 +164,8 @@ const tape = {
   assert.equal(parsed.meta.set.decks[0].cues[0], 0.3);
   assert.equal(parsed.meta.defaults[0].marks.cues[0], 0.1);
   assert.equal(parsed.meta.defaults[0].marks.note, "original");
+  assert.equal(parsed.meta.defaults[0].marks.scratchSettings[0].pace, 0.8);
+  assert.equal(parsed.meta.set.decks[0].scratchSettings[0].pace, 1.2);
   assert.deepEqual(parsed.samples[0].left, audio.left);
   assert.equal(parsed.samples[0].start, 0.1);
   assert.equal(parsed.samples[0].end, 0.4);

@@ -65,3 +65,8 @@ Shared effects provides delay/reverb sends from decks, pads, drums and Tape.
 Record Effects return on Tape to print the wet sound. MIDI setup can be exported
 and imported separately. Incoming channel/note feedback helps diagnose changed
 controller banks. Neither importing a project nor a profile enables hardware access.
+
+Each of the four scratch marks keeps its own sound length, release mode,
+scratch pace and human feel. Adjusting these controls updates the selected mark.
+Save marks to record keeps them as reusable defaults; complete projects and
+saved sets preserve their own versions. Older marks keep the current controls.

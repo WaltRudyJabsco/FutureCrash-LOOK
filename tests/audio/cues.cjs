@@ -22,7 +22,7 @@ const scope = {
   renderCues() {},
   renderScratchMarks() {},
   draw() {},
-  restoreSoundLength() {},
+  restoreScratchSettings() {},
   markSound(d, pos) {
     d.cues[d.scratchSlot] = pos;
     d.cue = pos;

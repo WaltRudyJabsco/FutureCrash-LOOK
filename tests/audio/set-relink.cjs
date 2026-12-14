@@ -51,7 +51,7 @@ const scope = {
   applyPrefs() {},
   applyFX() {},
   metadata() {},
-  restoreSoundLength() {},
+  restoreScratchSettings() {},
   setSoundLength() {},
   renderScratchMarks() {},
   renderCues() {},
@@ -83,6 +83,10 @@ const scope = {
 };
 vm.createContext(scope);
 vm.runInContext(
+  fs.readFileSync("signal-window/mercury-mix-session.js", "utf8"),
+  scope,
+);
+vm.runInContext(
   source.slice(
     source.indexOf("function applyDeckState("),
     source.indexOf("function renderMoves()"),
@@ -102,6 +106,12 @@ vm.runInContext(
         position: 3,
         cues: [1, 2, null, 4],
         scratchSpans: [0.12, 0.25, null, 0.5],
+        scratchSettings: [
+          { release: "play", pace: 0.7, feel: 0.01 },
+          null,
+          null,
+          null,
+        ],
         scratchSlot: 1,
         cue: 2,
         recordNote: "project notes",
@@ -125,6 +135,8 @@ vm.runInContext(
   assert.equal(decks[0].cues[1], 2);
   assert.equal(decks[0].scratchSlot, 1);
   assert.equal(decks[0].scratchSpans[3], 0.5);
+  assert.equal(decks[0].scratchSettings[0].pace, 0.7);
+  assert.equal(decks[0].scratchSettings[1], null);
   assert.equal(decks[0].recordNote, "project notes");
   assert.equal(decks[0].pitch, 7);
   assert.equal(decks[0].position, 3);
