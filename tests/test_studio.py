@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def test_studio_assets_are_installed_and_allowed_on_both_hosts():
-    for name in ('mercury-studio-core.js','mercury-studio-worklet.js','mercury-studio.js'):
+    for name in ('mercury-studio-core.js','mercury-studio-worklet.js','mercury-studio.js','mercury-mix-session.js','mercury-mix-effects.js'):
         assert name in mixer_web.ASSETS
         assert mixer_web.asset(name)
         for host in ('signal-window','albert'):

@@ -10,6 +10,8 @@
     <meta name="theme-color" content="#101416" />
     <title>Mercury Mix · Fabric</title>
     <link rel="stylesheet" href="/mix/assets/mercury-mix.css" />
+    <script src="/mix/assets/mercury-mix-session.js" defer></script>
+    <script src="/mix/assets/mercury-mix-effects.js" defer></script>
     <script src="/mix/assets/mercury-mix-dsp.js" defer></script>
     <script src="/mix/assets/mercury-mix-monitor.js" defer></script>
     <script src="/mix/assets/mercury-mix-moves.js" defer></script>
@@ -51,7 +53,9 @@
     <div class="session-bar">
       <span class="session-label"><i></i> TWO DECKS. YOUR HANDS.</span>
       <div class="session-tools">
-        <button id="save">Save set</button
+        <button id="project-open-dialog">Project</button
+        ><button id="effects-open">Shared effects</button
+        ><button id="save">Save set</button
         ><label class="file-button" role="button" tabindex="0"
           >Open set<input
             id="open-set"
@@ -215,6 +219,21 @@
             ><button id="erase-cue" aria-pressed="false">Erase cue</button
             ><output id="sound-window">Mark a sound to see its window.</output>
           </div>
+          <details class="record-notes">
+            <summary>Record markings</summary>
+            <label
+              >Notes for this record<input
+                id="record-note"
+                maxlength="500"
+                placeholder="Vocal pickup, drum break…"
+            /></label>
+            <button id="save-record-marks">Save marks to record</button
+            ><button id="reset-record-marks">Reset to saved marks</button>
+            <p id="record-marks-status">
+              Session changes stay in this project until you save them to the
+              record.
+            </p>
+          </details>
           <p id="move-status" role="status">
             Tap a move; hold to repeat. Mark sound chooses its cue.
           </p>
@@ -419,6 +438,76 @@
         </p>
       </aside>
     </dialog>
+    <dialog id="project-dialog" class="utility-dialog">
+      <form method="dialog"><button>Close project</button></form>
+      <h2>Mercury Mix project</h2>
+      <p>
+        Keep this crate, deck cues, samples, custom moves, MIDI mappings, shared
+        effects, drums and four-track audio together.
+      </p>
+      <label
+        ><input id="project-include-audio" type="checkbox" checked />Include
+        source music for use on another device</label
+      >
+      <p>
+        Without music, original files must be reselected or available through
+        the Fabric. Maximum project size: 512 MB.
+      </p>
+      <button id="project-save">Save complete project</button>
+      <label class="file-button" tabindex="0" role="button"
+        >Open complete project<input
+          id="project-file"
+          type="file"
+          accept=".mixproj"
+          hidden
+      /></label>
+      <button id="project-recover">Recover previous project</button>
+      <p id="project-status" role="status">
+        Opening replaces this workspace. A recovery copy is saved first; record
+        defaults already saved in this browser are preserved.
+      </p>
+    </dialog>
+    <dialog id="effects-dialog" class="utility-dialog">
+      <form method="dialog"><button>Close shared effects</button></form>
+      <h2>Shared delay and reverb</h2>
+      <label
+        ><input id="effects-enabled" type="checkbox" checked />Enable shared
+        effects</label
+      >
+      <label
+        >Delay time<input
+          id="effects-time"
+          type="range"
+          min=".08"
+          max="1"
+          step=".01"
+          value=".25"
+      /></label>
+      <label
+        >Feedback<input
+          id="effects-feedback"
+          type="range"
+          min="0"
+          max=".6"
+          step=".01"
+          value=".3"
+      /></label>
+      <label
+        >Return level<input
+          id="effects-level"
+          type="range"
+          min="0"
+          max="1"
+          step=".01"
+          value=".7"
+      /></label>
+      <div id="effects-sends"></div>
+      <p>
+        Post-fader sends from decks, pads, drums and tape. Record Effects return
+        onto an armed tape track to print the wet sound. Returns never feed
+        their own sends.
+      </p>
+    </dialog>
     <dialog id="crate-dialog" class="utility-dialog">
       <form method="dialog">
         <button class="dialog-close">Close library</button>
@@ -440,6 +529,13 @@
             ><button id="refresh">Refresh library</button>
           </div>
         </header>
+        <section class="local-crate">
+          <h3>This project's records</h3>
+          <p id="local-crate-status">
+            Add local music to keep it available for either deck.
+          </p>
+          <div id="local-crate-tracks"></div>
+        </section>
         <div id="crate-preview" class="crate-preview" hidden>
           <div>
             <strong id="crate-preview-title"></strong
@@ -652,6 +748,24 @@
         MIDI disabled. No controller is required for normal keyboard and touch
         controls.
       </p>
+      <p id="midi-last-message" role="status">
+        Incoming channel and note appear here, even for unmapped pads.
+      </p>
+      <p>
+        Mappings target the selected deck. A controller's different bank or
+        preset may send different notes; learning the same pad or action
+        replaces its previous mapping.
+      </p>
+      <label>Saved controller profile<select id="midi-profile"></select></label
+      ><button id="midi-use-profile">Use saved profile</button>
+      <button id="midi-export">Export MIDI setup</button
+      ><label class="file-button" role="button" tabindex="0"
+        >Import MIDI setup<input
+          id="midi-import"
+          type="file"
+          accept=".json"
+          hidden
+      /></label>
       <ul id="midi-mappings"></ul>
     </dialog>
     <dialog id="help">

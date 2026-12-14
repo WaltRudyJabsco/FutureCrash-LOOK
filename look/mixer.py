@@ -34,7 +34,7 @@ def main(argv=None):
 
 
 def tools():
-    return [{'type':'function','function':{'name':'mix_library','description':'Find music available for Mercury Mix, the browser instrument at /mix in Signal and Albert: Mix decks, four-track Tape, and a sixteen-step drum sequencer. lk mix, lk studio, or lk drums open their views. Tape records browser-local decks, pads, drums or an explicitly connected microphone, and saves portable .mercury projects. Returns real Fabric track references. Read-only: does not start playback or control an active browser mix.','parameters':{'type':'object','properties':{'query':{'type':'string','maxLength':200}},'additionalProperties':False}}}]
+    return [{'type':'function','function':{'name':'mix_library','description':'Find music available for Mercury Mix, the browser instrument at /mix in Signal and Albert: Mix decks, four-track Tape, and a sixteen-step drum sequencer. lk mix, lk studio, or lk drums open their views. Tape records browser-local decks, pads, drums, shared effects or an explicitly connected microphone. Complete .mixproj projects include the local crate, record defaults and project cues, samples, custom moves, MIDI setup, effects and Tape; .mercury files save Tape alone. Returns real Fabric track references. Read-only: does not start playback or control an active browser mix.','parameters':{'type':'object','properties':{'query':{'type':'string','maxLength':200}},'additionalProperties':False}}}]
 
 
 def run_tool(args):

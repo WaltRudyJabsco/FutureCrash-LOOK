@@ -184,6 +184,7 @@ assert.equal(decode([0x90, 128, 1]), null);
     play: async (deck) => calls.push(["play", deck]),
     decks: [{ index: 0 }, { index: 1 }],
     selected: 0,
+    projectBusy: false,
     activeMove: { key: "midi:0:36" },
     stopMove: () => calls.push(["stop"]),
     crossfade: 0,

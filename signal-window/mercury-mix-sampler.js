@@ -14,9 +14,11 @@
       output,
       status,
       onRender,
+      onBus,
     }) {
       Object.assign(this, { ensure, context, selected, decks, output, status });
       this.onRender = onRender;
+      this.onBus = onBus;
       this.slots = Array.from({ length: PAD_COUNT }, () => null);
       this.buttons = [];
       this.down = new Set();
@@ -456,6 +458,7 @@
           document.getElementById("sample-level").value,
         );
         this.bus.connect(this.output());
+        this.onBus?.(this.bus);
       }
       this.prepare(slot, ctx);
       slot.voice?.stop();

@@ -7,7 +7,7 @@
     MAX_SECONDS = 120,
     MAX_FRAMES = 5760000,
     MAX_BYTES = 256 * 1024 * 1024;
-  const INPUTS = ["drums", "deck-a", "deck-b", "pads", "mix", "mic"];
+  const INPUTS = ["drums", "deck-a", "deck-b", "pads", "mix", "mic", "effects"];
   const clamp = (v, a, b) =>
     Math.max(a, Math.min(b, Number.isFinite(v) ? v : a));
   function settings(raw = {}) {
