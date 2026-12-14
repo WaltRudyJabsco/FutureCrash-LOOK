@@ -14,6 +14,10 @@ const assetURL = (name) =>
       "/mix/assets/") + name,
     document.baseURI,
   ).href;
+const records = new MercurySession.RecordStore();
+let effectsState = MercuryEffects.settings(),
+  projectBusy = false,
+  pendingLocalDecks = new Map();
 const defaults = {
   hand: "left",
   curve: "smooth",
@@ -178,6 +182,12 @@ const audio = {
     const impulse = D.reverbImpulse(ctx.sampleRate);
     this.impulse = ctx.createBuffer(2, impulse[0].length, ctx.sampleRate);
     impulse.forEach((channel, i) => this.impulse.copyToChannel(channel, i));
+    this.effects = new MercuryEffects.SharedEffects(
+      ctx,
+      this.master,
+      this.impulse,
+    );
+    this.effects.set(effectsState);
     for (const deck of decks) this.deck(deck);
     this.headphones.route($("cue-route").value, muted);
     updateHeadphones();
@@ -246,6 +256,7 @@ const audio = {
     sum.connect(this.headphones.inputs[deck.index]);
     gain.connect(meter);
     meter.connect(this.master);
+    this.effects.add(deck.index ? "deck-b" : "deck-a", gain);
     deck.nodes = {
       source,
       sum,
@@ -577,7 +588,9 @@ function preciseTime(seconds) {
   );
 }
 function restoreSoundLength(deck) {
-  const span = deck.scratchSpans[deck.scratchSlot];
+  setSoundLength(deck.scratchSpans[deck.scratchSlot]);
+}
+function setSoundLength(span) {
   if (!Number.isFinite(span)) return;
   const select = $("move-span");
   if (![...select.options].some((o) => Number(o.value) === span)) {
@@ -594,6 +607,10 @@ function restoreSoundLength(deck) {
 }
 function renderScratchMarks() {
   const deck = decks[selected];
+  if (document.activeElement !== $("record-note"))
+    $("record-note").value = deck.recordNote || "";
+  $("save-record-marks").disabled = !deck.track;
+  $("reset-record-marks").disabled = !deck.track;
   $("erase-cue").setAttribute("aria-pressed", String(deck.eraseCue));
   document.querySelectorAll("[data-scratch-mark]").forEach((button) => {
     const i = Number(button.dataset.scratchMark),
@@ -734,6 +751,8 @@ function stopDeck(deck) {
   deck.peaks = null;
   deck.duration = 0;
   deck.cue = 0;
+  deck.recordNote = "";
+  deck.sourceFile = null;
   deck.grid = 0;
   deck.pitch = 0;
   deck.cues = [null, null, null, null];
@@ -926,6 +945,18 @@ function resample(buffer) {
   return { left, right, rate: SOURCE_RATE, duration: buffer.duration };
 }
 async function load(deck, track, file = null) {
+  if (file && track.kind === "local") {
+    const row = track.localKey && records.files.get(track.localKey);
+    const record = row || (await records.add(file));
+    track = {
+      ...localTrack(file),
+      ...record,
+      kind: "local",
+      annotationKey: track.annotationKey || record.annotationKey,
+    };
+    delete track.file;
+    renderLocalCrate();
+  }
   crateAudition.stop();
   const serial = ++deck.serial;
   deck.abort?.abort();
@@ -940,13 +971,15 @@ async function load(deck, track, file = null) {
     await audio.ensure();
     if (serial !== deck.serial) return;
     stopDeck(deck);
-    let pcm;
+    let pcm,
+      sourceFile = file;
     if (track.kind === "demo") pcm = D.demo(track.demo);
     else {
       if (file && file.size > MAX_FILE_BYTES)
         throw new Error("Choose an audio file smaller than 48 MB.");
       const blob =
         file || (await boundedFetch(track.audio_url, controller.signal));
+      sourceFile = blob;
       if (serial !== deck.serial) return;
       status("Reading audio for " + track.title + "…");
       const duration = await durationOf(blob);
@@ -977,6 +1010,7 @@ async function load(deck, track, file = null) {
         ? { bpm: pcm.bpm, offset: 0 }
         : D.analyze(pcm.left, pcm.rate);
     deck.track = track;
+    deck.sourceFile = sourceFile;
     deck.duration = pcm.duration;
     deck.bpm = estimate.bpm;
     deck.grid = estimate.offset;
@@ -994,6 +1028,22 @@ async function load(deck, track, file = null) {
     metadata(deck);
     applyRate(deck);
     renderCues(deck);
+    await records.ready;
+    if (serial !== deck.serial) return false;
+    applyRecordMarks(
+      deck,
+      records.defaults.get(MercurySession.recordKey(track)) || {},
+    );
+    const pending = pendingLocalDecks.get(deck.index);
+    if (
+      pending &&
+      (pending.track?.localKey
+        ? pending.track.localKey === track.localKey
+        : pending.track?.localName === track.localName)
+    ) {
+      applyDeckState(deck, pending);
+      pendingLocalDecks.delete(deck.index);
+    }
     if (track.kind === "demo") loop(deck, 16);
     status(
       track.title +
@@ -1623,7 +1673,8 @@ $("crate-dialog").addEventListener("close", () => crateAudition.stop());
 function openCrate() {
   clearGestures();
   if (!$("crate-dialog").open) $("crate-dialog").showModal();
-  $("search").focus();
+  renderLocalCrate();
+  (STANDALONE ? $("files").closest("label") : $("search")).focus();
 }
 $("library-open").onclick = openCrate;
 $("mixer-open").onclick = () => {
@@ -1936,13 +1987,15 @@ function stopRecord() {
   $("record").lastChild.textContent = "Record mix";
   $("record-time").hidden = true;
 }
-function saveSet() {
+function captureSet() {
   const value = {
     format: "mercury-mix-set",
     version: 1,
     prefs,
     crossfade,
+    selected,
     master: masterVolume,
+    soundSpan: Number($("move-span").value),
     decks: decks.map((deck) => ({
       track: deck.track
         ? {
@@ -1952,9 +2005,12 @@ function saveSet() {
             title: deck.track.title,
             artist: deck.track.artist,
             localName: deck.track.localName,
+            localKey: deck.track.localKey,
+            annotationKey: deck.track.annotationKey,
             demo: deck.track.demo,
           }
         : null,
+      recordNote: deck.recordNote || "",
       bpm: deck.bpm,
       grid: deck.grid,
       pitch: deck.pitch,
@@ -1976,11 +2032,80 @@ function saveSet() {
       ),
     })),
   };
+  for (const [i, saved] of pendingLocalDecks)
+    if (!decks[i].track) value.decks[i] = saved;
+  return value;
+}
+function saveSet() {
+  const value = captureSet();
   download(
     new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }),
     "Mercury Mix set.json",
   );
   status("Set saved. Audio files are referenced, not copied into the set.");
+}
+function applyDeckState(deck, saved) {
+  deck.bpm = D.clamp(Number(saved.bpm) || 120, 40, 240);
+  deck.grid = D.clamp(Number(saved.grid) || 0, 0, deck.duration);
+  deck.cue = D.clamp(Number(saved.cue) || 0, 0, deck.duration);
+  deck.pitch = D.clamp(Number(saved.pitch) || 0, -25, 25);
+  deck.cues = [0, 1, 2, 3].map((n) =>
+    saved.cues?.[n] !== null && Number.isFinite(saved.cues?.[n])
+      ? D.clamp(saved.cues[n], 0, deck.duration)
+      : null,
+  );
+  deck.scratchSlot = Number.isInteger(saved.scratchSlot)
+    ? D.clamp(saved.scratchSlot, 0, 3)
+    : 0;
+  deck.scratchSpans = [0, 1, 2, 3].map((i) =>
+    Number.isFinite(saved.scratchSpans?.[i])
+      ? D.clamp(saved.scratchSpans[i], 0.001, 2)
+      : null,
+  );
+  deck.marked = saved.marked !== false && deck.cues[deck.scratchSlot] !== null;
+  for (const [key, bounds] of Object.entries({
+    "eq-low": [-12, 12],
+    "eq-mid": [-12, 12],
+    "eq-high": [-12, 12],
+    filter: [-1, 1],
+    echo: [0, 0.7],
+    volume: [0, 1.25],
+  }))
+    if (Number.isFinite(saved.controls?.[key]))
+      deck.ui.querySelector("." + key).value = D.clamp(
+        saved.controls[key],
+        ...bounds,
+      );
+  deck.ui.querySelector(".bpm").value = deck.bpm.toFixed(1);
+  deck.dub = !!saved.dub;
+  deck.ui.querySelector(".dub").setAttribute("aria-pressed", String(deck.dub));
+  applyFX(deck);
+  seek(deck, Number(saved.position) || 0);
+  if (saved.reverse) reverse(deck);
+  if (saved.slip) slip(deck);
+  if (
+    saved.loop &&
+    Number.isFinite(saved.loop.start) &&
+    Number.isFinite(saved.loop.end)
+  ) {
+    const start = D.clamp(saved.loop.start, 0, deck.duration),
+      end = D.clamp(saved.loop.end, 0, deck.duration);
+    if (end > start + 0.02) {
+      deck.loop = { start, end, beats: Number(saved.loop.beats) || 4 };
+      audio.send(deck, "loop", { value: true, start, end });
+      deck.ui
+        .querySelectorAll("[data-loop]")
+        .forEach((b) =>
+          b.classList.toggle(
+            "active",
+            Number(b.dataset.loop) === deck.loop.beats,
+          ),
+        );
+    }
+  }
+  renderCues(deck);
+  deck.recordNote = String(saved.recordNote || "").slice(0, 500);
+  renderScratchMarks();
 }
 async function openSet(file) {
   if (file.size > 64000) throw new Error("This set file is too large.");
@@ -1992,6 +2117,8 @@ async function openSet(file) {
     value.decks.length !== 2
   )
     throw new Error("Choose a Mercury Mix set file.");
+  await records.ready;
+  pendingLocalDecks.clear();
   await audio.ensure();
   if (value.prefs && typeof value.prefs === "object") {
     const p = value.prefs;
@@ -2044,8 +2171,20 @@ async function openSet(file) {
           artist: safeText(track.artist),
         }),
       );
-    else {
+    else if (
+      track?.kind === "local" &&
+      (await records.cached(track.localKey))?.file
+    ) {
+      const row = records.files.get(track.localKey);
+      loaded = await load(
+        deck,
+        { ...localTrack(row.file), ...track },
+        row.file,
+      );
+    } else {
       stopDeck(deck);
+      if (["local", "fabric"].includes(track?.kind))
+        pendingLocalDecks.set(i, saved);
       deck.track = null;
       deck.duration = 0;
       metadata(deck);
@@ -2056,68 +2195,7 @@ async function openSet(file) {
       throw new Error(
         "Could not restore this set’s audio. Check the library connection and try again.",
       );
-    deck.bpm = D.clamp(Number(saved.bpm) || 120, 40, 240);
-    deck.grid = D.clamp(Number(saved.grid) || 0, 0, deck.duration);
-    deck.cue = D.clamp(Number(saved.cue) || 0, 0, deck.duration);
-    deck.pitch = D.clamp(Number(saved.pitch) || 0, -25, 25);
-    deck.cues = [0, 1, 2, 3].map((n) =>
-      saved.cues?.[n] !== null && Number.isFinite(saved.cues?.[n])
-        ? D.clamp(saved.cues[n], 0, deck.duration)
-        : null,
-    );
-    deck.scratchSlot = Number.isInteger(saved.scratchSlot)
-      ? D.clamp(saved.scratchSlot, 0, 3)
-      : 0;
-    deck.scratchSpans = [0, 1, 2, 3].map((i) =>
-      Number.isFinite(saved.scratchSpans?.[i])
-        ? D.clamp(saved.scratchSpans[i], 0.001, 2)
-        : null,
-    );
-    deck.marked =
-      saved.marked !== false && deck.cues[deck.scratchSlot] !== null;
-    for (const [key, bounds] of Object.entries({
-      "eq-low": [-12, 12],
-      "eq-mid": [-12, 12],
-      "eq-high": [-12, 12],
-      filter: [-1, 1],
-      echo: [0, 0.7],
-      volume: [0, 1.25],
-    }))
-      if (Number.isFinite(saved.controls?.[key]))
-        deck.ui.querySelector("." + key).value = D.clamp(
-          saved.controls[key],
-          ...bounds,
-        );
-    deck.ui.querySelector(".bpm").value = deck.bpm.toFixed(1);
-    deck.dub = !!saved.dub;
-    deck.ui
-      .querySelector(".dub")
-      .setAttribute("aria-pressed", String(deck.dub));
-    applyFX(deck);
-    seek(deck, Number(saved.position) || 0);
-    if (saved.reverse) reverse(deck);
-    if (saved.slip) slip(deck);
-    if (
-      saved.loop &&
-      Number.isFinite(saved.loop.start) &&
-      Number.isFinite(saved.loop.end)
-    ) {
-      const start = D.clamp(saved.loop.start, 0, deck.duration),
-        end = D.clamp(saved.loop.end, 0, deck.duration);
-      if (end > start + 0.02) {
-        deck.loop = { start, end, beats: Number(saved.loop.beats) || 4 };
-        audio.send(deck, "loop", { value: true, start, end });
-        deck.ui
-          .querySelectorAll("[data-loop]")
-          .forEach((b) =>
-            b.classList.toggle(
-              "active",
-              Number(b.dataset.loop) === deck.loop.beats,
-            ),
-          );
-      }
-    }
-    renderCues(deck);
+    applyDeckState(deck, saved);
   }
   crossfade = D.clamp(Number(value.crossfade) || 0, 0, 1);
   masterVolume = Number.isFinite(value.master)
@@ -2125,6 +2203,14 @@ async function openSet(file) {
     : 0.8;
   $("master").value = masterVolume;
   audio.smooth(audio.master.gain, masterVolume);
+  if (Number.isFinite(value.soundSpan))
+    setSoundLength(D.clamp(value.soundSpan, 0.001, 2));
+  if (
+    Number.isInteger(value.selected) &&
+    value.selected >= 0 &&
+    value.selected < 2
+  )
+    selectDeck(value.selected);
   restoreSoundLength(decks[selected]);
   renderScratchMarks();
   updateGain();
@@ -2484,6 +2570,7 @@ pads = new MercurySampler({
   selected: () => selected,
   decks,
   output: () => audio.master,
+  onBus: (bus) => audio.effects?.add("pads", bus),
   status,
 });
 selectDeck(0);
@@ -2598,15 +2685,34 @@ $("mute").onclick = () => {
   $("mute").textContent = muted ? "Unmute output" : "Mute output";
   $("mute").setAttribute("aria-pressed", String(muted));
 };
-$("files").onchange = (e) => {
+$("files").onchange = async (e) => {
   const files = [...e.target.files];
-  if (files.length && $("crate-dialog").open) $("crate-dialog").close();
-  files
-    .slice(0, 2)
-    .forEach((file, i) =>
-      load(decks[(selected + i) % 2], localTrack(file), file),
-    );
   e.target.value = "";
+  try {
+    const added = [];
+    for (const file of files) added.push(await records.add(file));
+    renderLocalCrate();
+    if (files.length && $("crate-dialog").open) $("crate-dialog").close();
+    const pending = [...pendingLocalDecks.entries()];
+    if (pending.length) {
+      for (const [i, saved] of pending) {
+        const row = added.find((r) =>
+          saved.track?.localKey
+            ? r.localKey === saved.track.localKey
+            : r.localName === saved.track?.localName,
+        );
+        if (row) await load(decks[i], { ...row, kind: "local" }, row.file);
+      }
+    } else
+      for (let i = 0; i < Math.min(2, added.length); i++)
+        await load(
+          decks[(selected + i) % 2],
+          { ...added[i], kind: "local" },
+          added[i].file,
+        );
+  } catch (error) {
+    fail(error);
+  }
 };
 $("refresh").onclick = () => refreshLibrary();
 $("search").maxLength = 200;
@@ -2768,6 +2874,7 @@ const midi = new MercuryMidi.MercuryMidi({
     renderMidiHints();
   },
   trigger: async (action, key, hold, intensity = 1) => {
+    if (projectBusy) return;
     const [type, value] = action.split(":");
     if (type === "scratch") {
       await startMove(MercuryMoves.byKey(value), key, intensity);
@@ -2811,6 +2918,7 @@ const midi = new MercuryMidi.MercuryMidi({
     if (activeMove?.key?.startsWith("midi:")) stopMove();
   },
   fader: (value) => {
+    if (projectBusy) return;
     if (activeMove) activeMove.manualFader = true;
     crossfade = value;
     updateGain();
@@ -2818,6 +2926,8 @@ const midi = new MercuryMidi.MercuryMidi({
 });
 const studio = new MercuryStudio({
   workletURL: () => assetURL("mercury-studio-worklet.js"),
+  effectsSource: (id, node) => audio.effects?.add(id, node),
+  effectsReturn: () => audio.effects?.return,
   ensure: () => audio.ensure(),
   output: () => audio.master,
   impulse: () => audio.impulse,
@@ -2848,6 +2958,7 @@ const studio = new MercuryStudio({
       pads.bus = audio.ctx.createGain();
       pads.bus.gain.value = Number($("sample-level").value);
       pads.bus.connect(audio.master);
+      audio.effects?.add("pads", pads.bus);
     }
     return {
       "deck-a": decks[0].track ? decks[0].nodes.sum : null,
@@ -2859,6 +2970,622 @@ const studio = new MercuryStudio({
 });
 if (["#tape", "#drums"].includes(location.hash))
   studio.show(location.hash.slice(1));
+
+function applyRecordMarks(deck, raw) {
+  const value = MercurySession.marks(raw, deck.duration);
+  deck.cues = value.cues;
+  deck.scratchSpans = value.scratchSpans;
+  deck.scratchSlot = value.scratchSlot;
+  deck.recordNote = value.note;
+  deck.marked = deck.cues[deck.scratchSlot] !== null;
+  deck.cue = deck.marked ? deck.cues[deck.scratchSlot] : 0;
+  renderCues(deck);
+  if (deck.index === selected) {
+    restoreSoundLength(deck);
+    renderScratchMarks();
+  }
+  draw(deck);
+}
+function recordMarks(deck) {
+  return MercurySession.marks(
+    { ...deck, note: deck.recordNote },
+    deck.duration,
+  );
+}
+let localPreviewURL = null,
+  missingRecords = new Map();
+function renderLocalCrate() {
+  const fragment = document.createDocumentFragment();
+  for (const key of records.active) {
+    const record =
+      records.files.get(key) ||
+      missingRecords.get(key) ||
+      records.metadata.get(key);
+    if (!record) continue;
+    const row = document.createElement("div");
+    row.className = "local-record-row";
+    const title = document.createElement("strong");
+    title.textContent = record.title || record.localName;
+    row.append(title);
+    for (const i of [0, 1]) {
+      const button = document.createElement("button");
+      button.textContent = "Load " + (i ? "B" : "A");
+      button.disabled = !record.file;
+      button.setAttribute(
+        "aria-label",
+        "Load " + title.textContent + " on deck " + (i ? "B" : "A"),
+      );
+      button.onclick = () => {
+        selectDeck(i);
+        load(decks[i], { ...record, kind: "local" }, record.file)
+          .then((ok) => {
+            if (ok) $("crate-dialog").close();
+          })
+          .catch(fail);
+      };
+      row.append(button);
+    }
+    if (record.file) {
+      const preview = document.createElement("button");
+      preview.textContent = "Preview";
+      preview.onclick = () => {
+        crateAudition.stop();
+        if (localPreviewURL) URL.revokeObjectURL(localPreviewURL);
+        localPreviewURL = URL.createObjectURL(record.file);
+        crateAudition
+          .toggle({
+            id: key,
+            node: "local",
+            title: record.title,
+            audio_url: localPreviewURL,
+          })
+          .catch(fail);
+      };
+      const remove = document.createElement("button");
+      remove.textContent = "Remove cached copy";
+      remove.title =
+        "Removes this browser copy, not the original file or saved record marks.";
+      remove.onclick = async () => {
+        try {
+          await records.forget(key);
+          renderLocalCrate();
+        } catch (error) {
+          fail(error);
+        }
+      };
+      row.append(preview, remove);
+    } else {
+      const hint = document.createElement("span");
+      hint.textContent = "Reselect the original file with Add audio files.";
+      row.append(hint);
+    }
+    fragment.append(row);
+  }
+  $("local-crate-tracks").replaceChildren(fragment);
+  $("local-crate-status").textContent =
+    records.active.length +
+    " records · " +
+    (records.storageUnavailable
+      ? "available this session; browser saving unavailable. Save a complete project for a durable copy."
+      : "cached in this browser; either deck can use the same record. Original files are untouched.");
+}
+function setupEffects() {
+  const names = {
+    "deck-a": "Deck A",
+    "deck-b": "Deck B",
+    pads: "Sample pads",
+    drums: "Drums",
+    "tape-0": "Tape 1",
+    "tape-1": "Tape 2",
+    "tape-2": "Tape 3",
+    "tape-3": "Tape 4",
+  };
+  for (const id of MercuryEffects.IDS) {
+    const row = document.createElement("div");
+    row.className = "effects-send-row";
+    const name = document.createElement("strong");
+    name.textContent = names[id];
+    row.append(name);
+    for (const effect of ["delay", "reverb"]) {
+      const label = document.createElement("label");
+      label.textContent = effect === "delay" ? "Delay" : "Reverb";
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = 0;
+      input.max = 1;
+      input.step = 0.01;
+      input.value = effectsState.sends[id][effect];
+      input.dataset.effectSource = id;
+      input.dataset.effectKind = effect;
+      input.setAttribute("aria-label", names[id] + " " + effect + " send");
+      input.oninput = () => {
+        effectsState.sends[id][effect] = Number(input.value);
+        audio.effects?.set(effectsState);
+      };
+      label.append(input);
+      row.append(label);
+    }
+    $("effects-sends").append(row);
+  }
+  for (const key of ["enabled", "time", "feedback", "level"])
+    $("effects-" + key).oninput = () => {
+      effectsState[key] =
+        key === "enabled"
+          ? $("effects-enabled").checked
+          : Number($("effects-" + key).value);
+      audio.effects?.set(effectsState);
+    };
+  $("effects-open").onclick = () => {
+    $("effects-dialog").showModal();
+    clearGestures();
+  };
+}
+function applyEffects(value) {
+  effectsState = MercuryEffects.settings(value);
+  audio.effects?.set(effectsState);
+  for (const key of ["time", "feedback", "level"])
+    $("effects-" + key).value = effectsState[key];
+  $("effects-enabled").checked = effectsState.enabled;
+  for (const input of document.querySelectorAll("[data-effect-source]"))
+    input.value =
+      effectsState.sends[input.dataset.effectSource][input.dataset.effectKind];
+}
+async function buildCompleteProject(includeMusic, allowMissing = false) {
+  if (studio.recording || pads.capture || recording || lab.captureTimer)
+    throw Error("Stop recording or sample capture before saving a project.");
+  await records.ready;
+  await pads.ready;
+  await studio.recovery;
+  const set = JSON.parse(JSON.stringify(captureSet())),
+    parts = [],
+    crate = [],
+    defaults = [];
+  for (const [i, saved] of pendingLocalDecks) set.decks[i] = saved;
+  const keys = [
+    ...new Set([
+      ...records.active,
+      ...decks.map((d) => d.track?.localKey).filter(Boolean),
+    ]),
+  ];
+  for (const [index, key] of keys.entries()) {
+    const row =
+      records.files.get(key) ||
+      missingRecords.get(key) ||
+      records.metadata.get(key);
+    if (!row) continue;
+    const name = "record-" + index;
+    if (includeMusic && !row.file && !allowMissing)
+      throw Error(
+        "Reselect " +
+          row.localName +
+          " before saving with music, or uncheck Include source music.",
+      );
+    if (includeMusic && row.file) parts.push({ name, blob: row.file });
+    crate.push({
+      localKey: key,
+      localName: row.localName,
+      title: row.title,
+      annotationKey: row.annotationKey,
+      part: includeMusic && row.file ? name : null,
+    });
+  }
+  const embedded = new Map();
+  for (let i = 0; i < 2; i++) {
+    const deck = decks[i];
+    if (includeMusic && deck.track?.kind === "fabric") {
+      const key = MercurySession.recordKey(deck.track);
+      let name = embedded.get(key);
+      if (!name) {
+        name = "deck-audio-" + i;
+        let blob = deck.sourceFile;
+        if (!blob) {
+          try {
+            blob = await boundedFetch(deck.track.audio_url);
+          } catch (error) {
+            if (!allowMissing) throw error;
+          }
+        }
+        if (blob) {
+          parts.push({ name, blob });
+          embedded.set(key, name);
+        } else name = null;
+      }
+      set.decks[i].audioPart = name;
+    }
+  }
+  if (crate.length + embedded.size > MercurySession.MAX_RECORDS)
+    throw Error(
+      "Keep at most 64 records in a portable project; remove unused records first.",
+    );
+  const noteKeys = new Set([
+    ...keys,
+    ...decks.map((d) => MercurySession.recordKey(d.track)).filter(Boolean),
+    ...crate.map((r) => r.annotationKey).filter(Boolean),
+  ]);
+  for (const key of noteKeys)
+    if (records.defaults.has(key))
+      defaults.push({ key, marks: records.defaults.get(key) });
+  const sampleRows = [];
+  for (let i = 0; i < 8; i++)
+    if (pads.slots[i]) {
+      const row = pads.row(i),
+        left = "pad-" + i + "-left",
+        right = "pad-" + i + "-right";
+      parts.push(
+        { name: left, blob: new Blob([row.left]) },
+        { name: right, blob: new Blob([row.right]) },
+      );
+      sampleRows.push({
+        index: i,
+        title: row.title,
+        rate: row.rate,
+        start: row.start,
+        end: row.end,
+        left,
+        right,
+      });
+    }
+  parts.push({
+    name: "studio",
+    blob: new Blob([MercuryStudioCore.pack(studio.project())]),
+  });
+  const meta = {
+    set,
+    crate,
+    defaults,
+    samples: sampleRows,
+    custom: JSON.parse(JSON.stringify(lab.saved)),
+    midi: midi.snapshot(),
+    sampleLevel: Number($("sample-level").value),
+    effects: MercuryEffects.settings(effectsState),
+  };
+  return MercurySession.pack(meta, parts);
+}
+async function readCompleteProject(file) {
+  const { meta, parts } = await MercurySession.unpack(file);
+  if (
+    meta.set?.format !== "mercury-mix-set" ||
+    meta.set.version !== 1 ||
+    !Array.isArray(meta.set.decks) ||
+    meta.set.decks.length !== 2
+  )
+    throw Error("Project has invalid deck settings.");
+  if (
+    !Array.isArray(meta.crate) ||
+    meta.crate.length > MercurySession.MAX_RECORDS ||
+    !Array.isArray(meta.defaults) ||
+    meta.defaults.length > 68 ||
+    !Array.isArray(meta.samples) ||
+    meta.samples.length > 8 ||
+    !parts.has("studio")
+  )
+    throw Error("Invalid project components.");
+  if (
+    !Number.isFinite(meta.sampleLevel) ||
+    meta.sampleLevel < 0 ||
+    meta.sampleLevel > 1 ||
+    !meta.effects ||
+    typeof meta.effects !== "object"
+  )
+    throw Error("Invalid project mixer settings.");
+  meta.effects = MercuryEffects.settings(meta.effects);
+  for (const saved of meta.set.decks) {
+    if (!saved || typeof saved !== "object")
+      throw Error("Invalid deck settings.");
+    const track = saved.track;
+    if (
+      track &&
+      (!["local", "fabric", "demo"].includes(track.kind) ||
+        (track.kind === "local" &&
+          !/^local:[a-f0-9]{64}$/.test(track.localKey)) ||
+        (track.kind === "demo" && ![0, 1].includes(track.demo)) ||
+        (track.kind === "fabric" &&
+          (typeof track.node !== "string" ||
+            track.node.length > 200 ||
+            typeof track.id !== "string" ||
+            track.id.length > 300)))
+    )
+      throw Error("Invalid source record.");
+    if (
+      saved.audioPart &&
+      (!parts.has(saved.audioPart) ||
+        parts.get(saved.audioPart).size > MercurySession.MAX_FILE)
+    )
+      throw Error("Invalid embedded source music.");
+  }
+  const custom = MercuryLab.collection(meta.custom),
+    midiSetup = midi.validateSetup(meta.midi);
+  const tape = MercuryStudioCore.unpack(
+    await parts.get("studio").arrayBuffer(),
+  );
+  const crate = [],
+    keys = new Set();
+  for (const row of meta.crate) {
+    if (
+      !row ||
+      !/^local:[a-f0-9]{64}$/.test(row.localKey) ||
+      keys.has(row.localKey) ||
+      typeof row.localName !== "string" ||
+      row.localName.length > 200
+    )
+      throw Error("Invalid crate record.");
+    keys.add(row.localKey);
+    const blob = row.part ? parts.get(row.part) : null;
+    if (row.part && !blob) throw Error("Missing source audio.");
+    if (
+      blob &&
+      (blob.size > MercurySession.MAX_FILE ||
+        "local:" + (await MercurySession.hash(blob)) !== row.localKey)
+    )
+      throw Error("Record fingerprint mismatch. Nothing was opened.");
+    crate.push({
+      ...row,
+      title: String(row.title || row.localName).slice(0, 200),
+      file: blob ? new File([blob], row.localName, { type: blob.type }) : null,
+    });
+  }
+  const samples = Array(8).fill(null);
+  for (const row of meta.samples) {
+    if (
+      !row ||
+      !Number.isInteger(row.index) ||
+      row.index < 0 ||
+      row.index > 7 ||
+      samples[row.index] ||
+      !Number.isInteger(row.rate) ||
+      row.rate < 8000 ||
+      row.rate > 192000 ||
+      !parts.has(row.left) ||
+      !parts.has(row.right)
+    )
+      throw Error("Invalid sample pad.");
+    const left = new Float32Array(await parts.get(row.left).arrayBuffer()),
+      right = new Float32Array(await parts.get(row.right).arrayBuffer());
+    if (
+      !left.length ||
+      left.length !== right.length ||
+      left.length > row.rate * 8 ||
+      !left.every(Number.isFinite) ||
+      !right.every(Number.isFinite)
+    )
+      throw Error("Invalid sample audio.");
+    const span = MercurySampler.bounds(
+      left.length / row.rate,
+      row.start,
+      row.end,
+    );
+    samples[row.index] = {
+      index: row.index,
+      title: String(row.title || "Sample").slice(0, 200),
+      rate: row.rate,
+      left,
+      right,
+      ...{ start: span.start, end: span.end },
+    };
+  }
+  for (const row of meta.defaults) {
+    if (!row || typeof row.key !== "string" || row.key.length > 700)
+      throw Error("Invalid record marks.");
+    row.marks = MercurySession.marks(row.marks);
+  }
+  for (const saved of meta.set.decks)
+    if (saved?.audioPart && !parts.has(saved.audioPart))
+      throw Error("Missing embedded deck audio.");
+  return { meta, parts, crate, samples, custom, midiSetup, tape };
+}
+async function openCompleteProject(file, recovering = false) {
+  if (projectBusy) return;
+  if (
+    studio.recording ||
+    studio.busy ||
+    pads.capture ||
+    recording ||
+    lab.captureTimer
+  )
+    throw Error("Stop recording before opening another project.");
+  projectBusy = true;
+  setProjectBusy(true);
+  $("project-status").textContent = "Checking project and audio checksums…";
+  try {
+    const parsed = await readCompleteProject(file);
+    $("project-status").textContent =
+      "Saving the current workspace for recovery…";
+    const previous = await buildCompleteProject(true, true);
+    try {
+      await records.write("recovery", { key: "previous", file: previous });
+    } catch {
+      download(previous, "Previous Mercury Mix project.mixproj");
+      $("project-status").textContent =
+        "Browser recovery unavailable; the previous project was downloaded before opening.";
+    }
+    await audio.ensure();
+    await studio.ensure();
+    await studio.stop();
+    clearGestures();
+    pads.stop();
+    crateAudition.stop();
+    pendingLocalDecks.clear();
+    const { meta, parts, crate, samples, custom, midiSetup, tape } = parsed;
+    const warnings = [];
+    missingRecords = new Map();
+    records.active = [];
+    records.files = new Map();
+    records.metadata = new Map(crate.map((row) => [row.localKey, row]));
+    for (const row of crate) {
+      if (!row.file)
+        row.file = (await records.cached(row.localKey))?.file || null;
+      if (row.file) {
+        records.files.set(row.localKey, row);
+        try {
+          await records.write("files", row);
+        } catch {
+          warnings.push("Some music is available for this session only.");
+        }
+      } else if (!records.files.has(row.localKey))
+        missingRecords.set(row.localKey, row);
+      records.active.push(row.localKey);
+    }
+    for (const row of meta.defaults)
+      if (!records.defaults.has(row.key)) {
+        const clean = MercurySession.marks(row.marks);
+        records.defaults.set(row.key, clean);
+        try {
+          await records.write("marks", { key: row.key, marks: clean });
+        } catch {
+          warnings.push("Record defaults are session-only.");
+        }
+      }
+    for (let i = 0; i < 2; i++) {
+      const saved = meta.set.decks[i];
+      if (saved?.audioPart) {
+        const blob = parts.get(saved.audioPart),
+          file = new File([blob], saved.track?.title || "Project audio", {
+            type: blob.type,
+          });
+        const localKey = "local:" + (await MercurySession.hash(file)),
+          row = {
+            localKey,
+            localName: file.name,
+            title: String(saved.track?.title || file.name),
+            file,
+            annotationKey: MercurySession.recordKey(saved.track),
+          };
+        records.files.set(localKey, row);
+        if (!records.active.includes(localKey)) records.active.push(localKey);
+        try {
+          await records.write("files", row);
+        } catch {
+          warnings.push("Embedded music is session-only.");
+        }
+        saved.track = { ...row, kind: "local" };
+        delete saved.track.file;
+      }
+    }
+    try {
+      await records.persistActive();
+    } catch {
+      warnings.push("This project’s crate selection is session-only.");
+    }
+    pads.slots = samples;
+    for (let i = 0; i < 8; i++) {
+      try {
+        await pads.store(i, samples[i]);
+      } catch {
+        warnings.push("Sample recovery storage unavailable.");
+      }
+    }
+    pads.render();
+    $("sample-level").value = D.clamp(meta.sampleLevel, 0, 1);
+    if (pads.bus) pads.bus.gain.value = Number($("sample-level").value);
+    lab.saved = custom;
+    lab.persist();
+    lab.pick(custom[0]?.id || "baby");
+    lab.render();
+    midi.applySetup(midiSetup);
+    applyEffects(meta.effects);
+    await studio.applyProject(tape);
+    studio.cacheSoon();
+    await openSet(new Blob([JSON.stringify(meta.set)]));
+    renderLocalCrate();
+    $("project-status").textContent =
+      (recovering ? "Previous project restored." : "Complete project opened.") +
+      (pendingLocalDecks.size
+        ? " Reselect missing original files with Add audio files; saved cues will be applied after matching."
+        : "") +
+      (warnings.length
+        ? " " + [...new Set(warnings)].join(" ")
+        : " All project components restored.");
+  } finally {
+    projectBusy = false;
+    setProjectBusy(false);
+  }
+}
+function setProjectBusy(value) {
+  $("project-dialog").querySelector("form button").disabled = value;
+  for (const id of ["project-save", "project-file", "project-recover"])
+    $(id).disabled = value;
+}
+function initWorkspace() {
+  records.ready.then(renderLocalCrate);
+  $("record-note").oninput = () => {
+    decks[selected].recordNote = $("record-note").value;
+  };
+  $("save-record-marks").onclick = async () => {
+    try {
+      const deck = decks[selected];
+      await records.remember(
+        MercurySession.recordKey(deck.track),
+        recordMarks(deck),
+      );
+      $("record-marks-status").textContent =
+        "Saved these four marks, sound lengths and notes as this record’s defaults. Other projects are unchanged.";
+    } catch (error) {
+      fail(error);
+    }
+  };
+  $("reset-record-marks").onclick = () => {
+    const deck = decks[selected];
+    if (!deck.track) return;
+    applyRecordMarks(
+      deck,
+      records.defaults.get(MercurySession.recordKey(deck.track)) || {},
+    );
+    $("record-marks-status").textContent =
+      "Restored this record’s saved marks for this project.";
+  };
+  setupEffects();
+  $("project-dialog").addEventListener("cancel", (event) => {
+    if (projectBusy) event.preventDefault();
+  });
+  $("project-open-dialog").onclick = () => {
+    $("project-dialog").showModal();
+    clearGestures();
+  };
+  $("project-save").onclick = async () => {
+    if (projectBusy) return;
+    projectBusy = true;
+    setProjectBusy(true);
+    $("project-status").textContent = "Collecting project audio and settings…";
+    try {
+      const blob = await buildCompleteProject(
+        $("project-include-audio").checked,
+      );
+      download(blob, "Mercury Mix project.mixproj");
+      $("project-status").textContent =
+        "Complete project saved · " +
+        (blob.size / 1024 / 1024).toFixed(1) +
+        " MB. Includes pads, custom moves, MIDI, effects and Tape.";
+    } catch (error) {
+      $("project-status").textContent = error.message;
+    } finally {
+      projectBusy = false;
+      setProjectBusy(false);
+    }
+  };
+  $("project-file").onchange = async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (file)
+      try {
+        await openCompleteProject(file);
+      } catch (error) {
+        $("project-status").textContent = error.message;
+      }
+  };
+  $("project-recover").onclick = async () => {
+    try {
+      const file = await records.previous();
+      if (!file)
+        throw Error(
+          "No previous complete project is stored in this browser yet.",
+        );
+      await openCompleteProject(file, true);
+    } catch (error) {
+      $("project-status").textContent = error.message;
+    }
+  };
+}
+initWorkspace();
 
 function setupQuickStart() {
   const key = "mercury.mix.quick-start.v1",

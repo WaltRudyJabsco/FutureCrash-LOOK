@@ -2695,3 +2695,87 @@ body {
     flex-wrap: wrap;
   }
 }
+.local-crate {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+.local-crate h3 {
+  margin: 0 0 0.5rem;
+}
+.local-record-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) repeat(4, auto);
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+.local-record-row strong {
+  overflow-wrap: anywhere;
+}
+.effects-send-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  gap: 1rem;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+.effects-send-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.effects-send-row input {
+  width: 100%;
+  min-width: 0;
+}
+.record-notes {
+  margin: 0.7rem 0;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.record-notes label {
+  display: block;
+  margin: 0.7rem 0;
+}
+.record-notes input {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+.record-notes button {
+  margin: 0.3rem;
+}
+@media (max-width: 650px) {
+  .local-record-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .local-record-row strong {
+    grid-column: 1 / -1;
+  }
+  .local-record-row button {
+    white-space: normal;
+  }
+  .effects-send-row {
+    gap: 0.5rem;
+    grid-template-columns: 75px minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* Project actions remain reachable on a phone rather than widening the page. */
+.session-bar,
+.session-tools {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+#effects-dialog > label {
+  display: block;
+  margin: 0.7rem 0;
+}
+#effects-dialog > label > input[type="range"] {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}

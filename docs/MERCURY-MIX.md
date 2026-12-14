@@ -383,3 +383,64 @@ hardware access. Fabric users can open it on demand without an automatic prompt.
 `artifacts/releases/Mercury-Mix-Web.zip`. Upload the contents of its Mercury Mix
 folder to an HTTPS web directory, keeping assets beside index.html. Visitors
 need only a browser; the web package contains no Python or desktop launchers.
+
+## Records and complete projects
+
+**Record crate → This project's records** retains imported local music for either
+deck, with preview and a cached copy in this browser. You can load the same
+record on A and B. A project crate holds up to 64 records / 512 MB; browser quota can be
+smaller. A storage failure is reported as session-only availability. Remove
+cached copy removes the browser copy, keeping the original file and small record
+annotations. Each recording is identified by a SHA-256 fingerprint, so changing
+its filename does not shuffle its marks; different audio gets a different identity.
+
+**Record markings**, beneath the four scratch marks, adds notes and two actions:
+Save marks to record deliberately saves those four positions, sound lengths and
+notes as the record's defaults. Reset to saved marks restores them on the selected
+deck. Loading the record starts from these defaults. Moving marks during a session
+changes that project's deck, not other projects or record defaults. Existing
+browser record defaults are preserved when importing another complete project;
+previously unknown defaults can travel with the project. Defaults are local to
+this browser/site, rather than automatically synchronized between Fabric nodes.
+
+**Project → Save complete project** exports a `.mixproj` with:
+
+- The project crate and both decks' cues, scratch lengths, notes, loops, tempo,
+  effects, selected deck, crossfader and master level.
+- All eight captured samples and their trims, custom Scratch Lab moves, all saved
+  MIDI profiles, controller labels, hold behavior and velocity sensitivity.
+- Shared effects settings, drum patterns/copied drum samples and recorded Tape.
+
+Include source music is on by default for portability. It copies local records
+and the source audio of loaded Fabric decks into the file. Without it,
+source files must be cached, available on the Fabric, or reselected. New local
+references match file content; legacy sets can match the selected original name.
+Pending cues and settings are applied after matching, rather than discarded.
+Complete projects are limited to 512 MB. File checksums and component validation
+run before replacing the workspace. Opening saves a previous-project recovery
+copy, or downloads that copy if browser recovery storage fails. Recover previous
+project restores the earlier workspace. Music that was already missing can remain
+a reference in a recovery copy. Project import does not enable MIDI or microphone
+access, switch physical output devices, or start playback.
+
+Legacy Save set / Open set remains a small reference/control file. Tape's own
+Save project remains its four-track `.mercury` format. Complete projects are the
+portable format for the whole instrument. Keep downloaded copies for durable
+backup; browser storage is not a substitute for those files.
+
+## Shared effects and MIDI diagnosis
+
+Shared effects has a filtered delay and reverb, post-fader sends for A/B, sample
+pads, drums and each Tape lane, bounded delay feedback, return level and bypass.
+Returns feed Main and never their own sends. Choose Effects return as a Tape
+recording source to print the wet sound to an armed track; its input monitoring
+is off. Existing per-deck filter/echo and Tape Space controls remain available.
+
+MIDI shows incoming note/CC, channel and value even for unmapped pads. Relearning
+an action or pad reports replaced mappings. Export MIDI setup / Import MIDI setup
+backs up mappings independently; Use saved profile deliberately applies a stored
+profile to the selected controller. Controller banks/presets can emit different
+notes/channels; changing those on the hardware does not rewrite the application's
+mapping. Profiles are associated with the controller manufacturer/name. MIDI
+still requires a browser with Web MIDI; these changes do not add native Safari
+or ordinary iOS browser support.

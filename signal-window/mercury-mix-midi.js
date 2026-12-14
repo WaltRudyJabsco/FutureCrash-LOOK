@@ -152,6 +152,47 @@
           );
         }
       };
+      this.$("midi-export").onclick = () => {
+        const url = URL.createObjectURL(
+          new Blob([JSON.stringify(this.snapshot(), null, 2)], {
+            type: "application/json",
+          }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Mercury MIDI setup.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      };
+      this.$("midi-import").onchange = async (event) => {
+        try {
+          const file = event.target.files[0];
+          if (!file) return;
+          if (file.size > 65536) throw Error("MIDI setup is too large.");
+          this.applySetup(JSON.parse(await file.text()));
+          this.message(
+            "MIDI setup imported. Hardware access remains unchanged.",
+          );
+        } catch (error) {
+          this.message(error.message);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      this.$("midi-use-profile").onclick = () => {
+        if (!this.profile)
+          return this.message("Enable MIDI and select a controller first.");
+        const source = this.$("midi-profile").value;
+        if (!this.profiles[source])
+          return this.message("Choose a saved profile first.");
+        this.panic();
+        this.bindings = this.profiles[source].map((r) => ({ ...r }));
+        this.persist();
+        this.render();
+        this.message(
+          "Saved profile applied to this controller. Check the incoming channel and note against each mapping.",
+        );
+      };
       this.$("midi-dialog").addEventListener("close", () => {
         this.learning = null;
       });
@@ -255,6 +296,15 @@
         this.panic();
         return;
       }
+      if (message.type !== "off")
+        this.$("midi-last-message").textContent =
+          "Channel " +
+          (message.channel + 1) +
+          " · " +
+          (message.type === "cc" ? "CC " : "note ") +
+          message.number +
+          " · value " +
+          message.value;
       const key = message.channel + ":" + message.number;
       if (message.type === "off") {
         const held = this.held.get(key);
@@ -274,6 +324,13 @@
           action: this.learning,
           label: this.$("midi-label").value.trim().slice(0, 40),
         };
+        const replaced = this.bindings.filter(
+          (old) =>
+            old.action === row.action ||
+            (old.type === row.type &&
+              old.channel === row.channel &&
+              old.number === row.number),
+        );
         this.bindings = this.bindings.filter(
           (old) =>
             old.action !== row.action &&
@@ -296,7 +353,11 @@
             " " +
             (row.type === "note" ? "note " : "CC ") +
             row.number +
-            ". Ready to play.",
+            (replaced.length
+              ? ". Replaced " +
+                replaced.length +
+                " previous mapping(s). Ready to play."
+              : ". Ready to play."),
         );
         return;
       }
@@ -350,7 +411,103 @@
       this.render();
       this.message("MIDI disabled.");
     }
+    snapshot() {
+      return {
+        format: "mercury-midi-setup",
+        version: 1,
+        profiles: JSON.parse(JSON.stringify(this.profiles)),
+        sensitivity: this.sensitivity,
+        hold: !!this.$("midi-hold").checked,
+      };
+    }
+    validateSetup(raw) {
+      if (
+        !raw ||
+        raw.format !== "mercury-midi-setup" ||
+        raw.version !== 1 ||
+        !raw.profiles ||
+        typeof raw.profiles !== "object" ||
+        Array.isArray(raw.profiles) ||
+        Object.keys(raw.profiles).length > MAX_PROFILES
+      )
+        throw Error("Invalid MIDI setup.");
+      const profiles = Object.create(null);
+      for (const [key, rows] of Object.entries(raw.profiles)) {
+        if (
+          key.length > 200 ||
+          !Array.isArray(rows) ||
+          rows.length > MAX_BINDINGS ||
+          rows.some((row) => !validBinding(row, this.actions))
+        )
+          throw Error("Invalid MIDI mapping.");
+        const addresses = new Set(),
+          actions = new Set();
+        for (const row of rows) {
+          const a = [row.type, row.channel, row.number].join(":");
+          if (addresses.has(a) || actions.has(row.action))
+            throw Error("Duplicate MIDI mapping.");
+          addresses.add(a);
+          actions.add(row.action);
+        }
+        profiles[key] = rows.map((row) => ({
+          type: row.type,
+          channel: row.channel,
+          number: row.number,
+          action: row.action,
+          label: String(row.label || "").slice(0, 40),
+        }));
+      }
+      return {
+        format: "mercury-midi-setup",
+        version: 1,
+        profiles,
+        sensitivity: Number.isFinite(raw.sensitivity)
+          ? Math.max(0, Math.min(1, raw.sensitivity))
+          : 0.75,
+        hold: !!raw.hold,
+      };
+    }
+    applySetup(raw) {
+      const data = this.validateSetup(raw);
+      this.panic();
+      this.profiles = data.profiles;
+      this.sensitivity = data.sensitivity;
+      this.$("midi-hold").checked = data.hold;
+      this.bindings = (this.profiles[this.profile] || []).map((r) => ({
+        ...r,
+      }));
+      this.$("midi-sensitivity").value = data.sensitivity * 100;
+      this.$("midi-sensitivity-value").textContent = data.sensitivity
+        ? Math.round(data.sensitivity * 100) + "%"
+        : "Off · fixed strength";
+      try {
+        localStorage.setItem(STORAGE, JSON.stringify(this.profiles));
+        localStorage.setItem(
+          STORAGE + "-velocity",
+          JSON.stringify(this.sensitivity),
+        );
+      } catch {
+        this.message(
+          "MIDI setup active for this session; browser saving failed.",
+        );
+      }
+      this.render();
+    }
     render() {
+      const profilePicker = this.$("midi-profile"),
+        previous = profilePicker.value;
+      profilePicker.replaceChildren();
+      for (const key of Object.keys(this.profiles)) {
+        const o = document.createElement("option");
+        o.value = key;
+        try {
+          o.textContent = JSON.parse(key).join(" · ");
+        } catch {
+          o.textContent = key;
+        }
+        profilePicker.append(o);
+      }
+      if (this.profiles[previous]) profilePicker.value = previous;
       this.$("midi-enable").disabled = !!this.access;
       this.$("midi-disable").disabled = !this.access;
       const list = this.$("midi-mappings");

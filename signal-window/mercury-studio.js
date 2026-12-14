@@ -173,7 +173,7 @@
       for (let i = 0; i < 4; i++) {
         const el = document.createElement("article");
         el.className = "tape-track";
-        el.innerHTML = `<div class="tape-track-head"><span class="track-number">${i + 1}</span><input class="track-name" aria-label="Track ${i + 1} name" maxlength="80"><button class="arm" aria-pressed="false">Arm</button><button class="mute" aria-pressed="false">Mute</button><button class="solo" aria-pressed="false">Solo</button></div><canvas width="900" height="70" aria-label="Track ${i + 1} waveform"></canvas><div class="tape-track-controls"><label>Record from<select class="input"><option value="drums">Drums</option><option value="deck-a">Mix deck A</option><option value="deck-b">Mix deck B</option><option value="pads">Sample pads</option><option value="mix">Complete mix</option><option value="mic">Microphone / interface</option></select></label><label>Level<input class="level" type="range" min="0" max="1.5" step=".01"></label><label>Pan<input class="pan" type="range" min="-1" max="1" step=".01"></label><label>Space<input class="send" type="range" min="0" max="1" step=".01"></label><label class="file-button">Import audio<input class="import" type="file" accept="audio/*" hidden></label><button class="export-track">WAV</button><output class="track-duration">Empty</output></div>`;
+        el.innerHTML = `<div class="tape-track-head"><span class="track-number">${i + 1}</span><input class="track-name" aria-label="Track ${i + 1} name" maxlength="80"><button class="arm" aria-pressed="false">Arm</button><button class="mute" aria-pressed="false">Mute</button><button class="solo" aria-pressed="false">Solo</button></div><canvas width="900" height="70" aria-label="Track ${i + 1} waveform"></canvas><div class="tape-track-controls"><label>Record from<select class="input"><option value="drums">Drums</option><option value="deck-a">Mix deck A</option><option value="deck-b">Mix deck B</option><option value="pads">Sample pads</option><option value="mix">Complete mix</option><option value="mic">Microphone / interface</option><option value="effects">Effects return</option></select></label><label>Level<input class="level" type="range" min="0" max="1.5" step=".01"></label><label>Pan<input class="pan" type="range" min="-1" max="1" step=".01"></label><label>Space<input class="send" type="range" min="0" max="1" step=".01"></label><label class="file-button">Import audio<input class="import" type="file" accept="audio/*" hidden></label><button class="export-track">WAV</button><output class="track-duration">Empty</output></div>`;
         const q = (s) => el.querySelector(s);
         this.trackUI.push(el);
         root.append(el);
@@ -401,6 +401,7 @@
       this.drumBus = ctx.createGain();
       this.drumBus.gain.value = 0.75;
       this.drumBus.connect(this.api.output());
+      this.api.effectsSource?.("drums", this.drumBus);
       this.drumBuffers = Array(4).fill(null);
       this.builtins = NAMES.map((_, i) => this.synth(i));
       const reverb = ctx.createConvolver();
@@ -417,6 +418,7 @@
         this.node.connect(gain, i);
         gain.connect(pan);
         pan.connect(this.api.output());
+        this.api.effectsSource?.("tape-" + i, pan);
         pan.connect(send);
         send.connect(reverb);
         this.channels.push({ pan, gain, send });
@@ -540,6 +542,7 @@
       const sources = this.api.sources();
       sources.drums = this.drumBus;
       sources.mic = this.micSource;
+      sources.effects = this.api.effectsReturn?.();
       const routes = this.tracks.map((t) =>
         t.armed ? sources[t.input] : null,
       );

@@ -43,3 +43,20 @@ For example, a mercury-mix folder would open at https://your-domain/mercury-mix/
 Keep the assets folder beside index.html. Do not paste the page into a CMS
 editor; upload the actual files. No Python or server-side app is required.
 Use Quick start to reopen the short guide after dismissing it.
+
+COMPLETE PROJECTS AND RECORD MEMORY
+Project > Save complete project saves the crate, source music (optional), deck
+cues, record notes, sample pads and trims, custom moves, MIDI profiles, shared
+effects, drums and Tape audio together in a .mixproj file. Use Open complete
+project to return to it, or Recover previous project to restore the replaced
+workspace. Project files are limited to 512 MB. Keep downloaded copies for backup.
+
+Imported records stay in the crate for either deck, cached in this browser.
+Under Record markings, Save marks to record sets that recording's defaults;
+Reset to saved marks restores them. Project edits do not change record defaults
+until you explicitly save them. Site addresses and browsers have separate storage.
+
+Shared effects provides delay/reverb sends from decks, pads, drums and Tape.
+Record Effects return on Tape to print the wet sound. MIDI setup can be exported
+and imported separately. Incoming channel/note feedback helps diagnose changed
+controller banks. Neither importing a project nor a profile enables hardware access.
