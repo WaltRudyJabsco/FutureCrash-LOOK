@@ -68,6 +68,7 @@ const decks = [0, 1].map((index) => ({
   cue: 0,
   scratchSlot: 0,
   scratchSpans: [null, null, null, null],
+  scratchSettings: [null, null, null, null],
   marked: false,
   eraseCue: false,
   waveView: null,
@@ -322,7 +323,7 @@ function selectDeck(index) {
     renderCues(decks[selected]);
   }
   selected = index;
-  restoreSoundLength(decks[index]);
+  restoreScratchSettings(decks[index]);
   renderScratchMarks();
   $("move-target").textContent =
     "Target: deck " +
@@ -489,6 +490,7 @@ function cycleSoundLength() {
 function cycleScratchRelease() {
   prefs.scratchRelease = prefs.scratchRelease === "play" ? "finish" : "play";
   $("move-release").value = prefs.scratchRelease;
+  rememberScratchSettings();
   persist();
   status(
     prefs.scratchRelease === "play"
@@ -587,8 +589,33 @@ function preciseTime(seconds) {
     String(Math.floor((seconds % 1) * 1000)).padStart(3, "0")
   );
 }
+function rememberScratchSettings(deck = decks[selected]) {
+  if (!deck.marked || deck.cues[deck.scratchSlot] === null) return;
+  deck.scratchSettings ??= [null, null, null, null];
+  deck.scratchSettings[deck.scratchSlot] = MercurySession.scratchSettings({
+    release: prefs.scratchRelease,
+    pace: Number($("move-pace").value),
+    feel: prefs.feel,
+  });
+}
 function restoreSoundLength(deck) {
   setSoundLength(deck.scratchSpans[deck.scratchSlot]);
+}
+function restoreScratchSettings(deck) {
+  restoreSoundLength(deck);
+  // Legacy marks have no performance snapshot: keep their existing controls.
+  const value = MercurySession.scratchSettings(
+    deck.scratchSettings?.[deck.scratchSlot],
+  );
+  if (!value) return;
+  prefs.scratchRelease = value.release;
+  prefs.pace = value.pace;
+  prefs.feel = value.feel;
+  $("move-release").value = value.release;
+  $("move-pace").value = value.pace;
+  $("move-feel").value = value.feel;
+  $("move-feel-value").textContent = Math.round(value.feel * 100) + "%";
+  updatePaceLabel();
 }
 function setSoundLength(span) {
   if (!Number.isFinite(span)) return;
@@ -653,6 +680,7 @@ function markSound(deck, seconds) {
   deck.marked = true;
   deck.cues[deck.scratchSlot] = deck.cue;
   deck.scratchSpans[deck.scratchSlot] = Number($("move-span").value);
+  rememberScratchSettings(deck);
   renderCues(deck);
   renderScratchMarks();
   draw(deck);
@@ -678,6 +706,7 @@ function scratchMark(deck, index, clear = false) {
     deck.eraseCue = false;
     deck.cues[index] = null;
     deck.scratchSpans[index] = null;
+    if (deck.scratchSettings) deck.scratchSettings[index] = null;
     if (index === deck.scratchSlot) {
       deck.marked = false;
       deck.cue = deck.position;
@@ -695,7 +724,7 @@ function scratchMark(deck, index, clear = false) {
     else {
       deck.cue = deck.cues[index];
       deck.marked = true;
-      restoreSoundLength(deck);
+      restoreScratchSettings(deck);
     }
   }
   renderCues(deck);
@@ -758,6 +787,7 @@ function stopDeck(deck) {
   deck.cues = [null, null, null, null];
   deck.scratchSlot = 0;
   deck.scratchSpans = [null, null, null, null];
+  deck.scratchSettings = [null, null, null, null];
   deck.marked = false;
   deck.eraseCue = false;
   deck.loop = null;
@@ -1325,6 +1355,7 @@ function bindDeck(deck) {
     if (activeMove?.deck === deck) stopMove();
     deck.cues = [null, null, null, null];
     deck.scratchSpans = [null, null, null, null];
+    deck.scratchSettings = [null, null, null, null];
     deck.marked = false;
     deck.eraseCue = false;
     renderCues(deck);
@@ -2018,6 +2049,7 @@ function captureSet() {
       cue: deck.cue,
       scratchSlot: deck.scratchSlot,
       scratchSpans: deck.scratchSpans,
+      scratchSettings: deck.scratchSettings,
       marked: deck.marked,
       position: deck.position,
       reverse: deck.reverse,
@@ -2062,6 +2094,10 @@ function applyDeckState(deck, saved) {
       ? D.clamp(saved.scratchSpans[i], 0.001, 2)
       : null,
   );
+  deck.scratchSettings = MercurySession.marks(
+    saved,
+    deck.duration,
+  ).scratchSettings;
   deck.marked = saved.marked !== false && deck.cues[deck.scratchSlot] !== null;
   for (const [key, bounds] of Object.entries({
     "eq-low": [-12, 12],
@@ -2211,7 +2247,7 @@ async function openSet(file) {
     value.selected < 2
   )
     selectDeck(value.selected);
-  restoreSoundLength(decks[selected]);
+  restoreScratchSettings(decks[selected]);
   renderScratchMarks();
   updateGain();
   status(
@@ -2388,16 +2424,19 @@ $("move-span").onchange = () => {
   const deck = decks[selected];
   if (deck.marked)
     deck.scratchSpans[deck.scratchSlot] = Number($("move-span").value);
+  rememberScratchSettings(deck);
   renderScratchMarks();
 };
 $("erase-cue").onclick = () => toggleCueErase(decks[selected]);
 $("move-release").value = prefs.scratchRelease;
 $("move-release").onchange = (event) => {
   prefs.scratchRelease = event.target.value === "play" ? "play" : "finish";
+  rememberScratchSettings();
   persist();
 };
 $("move-feel").oninput = (event) => {
   prefs.feel = Number(event.target.value);
+  rememberScratchSettings();
   $("move-feel-value").textContent = Math.round(prefs.feel * 100) + "%";
   persist();
 };
@@ -2445,6 +2484,7 @@ function updatePaceLabel() {
 }
 $("move-pace").oninput = () => {
   prefs.pace = Number($("move-pace").value);
+  rememberScratchSettings();
   persist();
   updatePaceLabel();
 };
@@ -2975,13 +3015,14 @@ function applyRecordMarks(deck, raw) {
   const value = MercurySession.marks(raw, deck.duration);
   deck.cues = value.cues;
   deck.scratchSpans = value.scratchSpans;
+  deck.scratchSettings = value.scratchSettings;
   deck.scratchSlot = value.scratchSlot;
   deck.recordNote = value.note;
   deck.marked = deck.cues[deck.scratchSlot] !== null;
   deck.cue = deck.marked ? deck.cues[deck.scratchSlot] : 0;
   renderCues(deck);
   if (deck.index === selected) {
-    restoreSoundLength(deck);
+    restoreScratchSettings(deck);
     renderScratchMarks();
   }
   draw(deck);
@@ -3518,7 +3559,7 @@ function initWorkspace() {
         recordMarks(deck),
       );
       $("record-marks-status").textContent =
-        "Saved these four marks, sound lengths and notes as this record’s defaults. Other projects are unchanged.";
+        "Saved these four marks, sound lengths, release, pace, human feel and notes as this record’s defaults. Other projects are unchanged.";
     } catch (error) {
       fail(error);
     }

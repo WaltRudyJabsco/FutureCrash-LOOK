@@ -8,6 +8,14 @@
   const MAGIC = "MIXPROJ2";
   const clamp = (v, a, b) =>
     Math.max(a, Math.min(b, Number.isFinite(v) ? v : a));
+  function scratchSettings(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    return {
+      release: raw.release === "play" ? "play" : "finish",
+      pace: clamp(raw.pace ?? 1, 0.5, 1.5),
+      feel: clamp(raw.feel ?? 0, 0, 0.05),
+    };
+  }
   function marks(raw = {}, duration = 480) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
       throw Error("Invalid record markings.");
@@ -24,6 +32,9 @@
     return {
       cues,
       scratchSpans,
+      scratchSettings: Array.from({ length: 4 }, (_, i) =>
+        scratchSettings(raw.scratchSettings?.[i]),
+      ),
       scratchSlot: Math.round(clamp(raw.scratchSlot ?? 0, 0, 3)),
       note: String(raw.note || "").slice(0, 500),
     };
@@ -351,6 +362,7 @@
     MAX_FILE,
     MAX_RECORDS,
     marks,
+    scratchSettings,
     recordKey,
     hash,
     pack,
