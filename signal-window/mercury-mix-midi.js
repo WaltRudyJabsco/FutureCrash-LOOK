@@ -3,7 +3,9 @@
   "use strict";
   const STORAGE = "mercury-mix-midi-v1",
     MAX_BINDINGS = 64,
-    MAX_PROFILES = 8;
+    MAX_PROFILES = 8,
+    MAX_BANKS = 16,
+    MAX_SETUP_BYTES = 2 * 1024 * 1024;
   function decode(data) {
     if (!data || data.length < 3) return null;
     const status = data[0],
@@ -117,7 +119,10 @@
         this.persist();
         this.render();
       };
-      this.$("midi-hold").onchange = () => this.panic();
+      this.$("midi-hold").onchange = () => {
+        this.panic();
+        this.persistBanks();
+      };
       this.sensitivity = 0.75;
       try {
         const saved = JSON.parse(
@@ -151,6 +156,7 @@
             "Velocity changed for this session; local saving unavailable.",
           );
         }
+        this.persistBanks();
       };
       this.$("midi-export").onclick = () => {
         const url = URL.createObjectURL(
@@ -168,7 +174,8 @@
         try {
           const file = event.target.files[0];
           if (!file) return;
-          if (file.size > 65536) throw Error("MIDI setup is too large.");
+          if (file.size > MAX_SETUP_BYTES)
+            throw Error("MIDI setup is too large.");
           this.applySetup(JSON.parse(await file.text()));
           this.message(
             "MIDI setup imported. Hardware access remains unchanged.",
@@ -198,7 +205,94 @@
       });
       window.addEventListener("blur", () => this.panic());
       window.addEventListener("pagehide", () => this.disable());
+      this.banks = [
+        { id: "default", name: "Default", profiles: this.profiles },
+      ];
+      this.activeBank = "default";
+      try {
+        const raw = localStorage.getItem(STORAGE + "-banks");
+        if (raw && raw.length <= MAX_SETUP_BYTES)
+          this.applySetup(JSON.parse(raw));
+      } catch {
+        /* Legacy controller profiles remain usable if bank storage is unavailable. */
+      }
+      this.$("midi-bank-main").onchange = (event) =>
+        this.switchBank(event.target.value);
+      this.$("midi-bank-next").onclick = () => {
+        const index = this.banks.findIndex((b) => b.id === this.activeBank);
+        this.switchBank(this.banks[(index + 1) % this.banks.length].id);
+      };
+      this.$("midi-bank-new").onclick = () => this.addBank(false);
+      this.$("midi-bank-copy").onclick = () => this.addBank(true);
+      this.$("midi-bank-rename").onclick = () => {
+        const name = this.$("midi-bank-name").value.trim().slice(0, 40);
+        if (!name) return this.message("Enter a bank name first.");
+        this.banks.find((b) => b.id === this.activeBank).name = name;
+        this.persistBanks();
+        this.render();
+      };
+      this.$("midi-bank-delete").onclick = () => {
+        if (this.banks.length < 2)
+          return this.message("Keep at least one mapping bank.");
+        const removed = this.activeBank;
+        this.switchBank(this.banks.find((b) => b.id !== removed).id);
+        this.banks = this.banks.filter((b) => b.id !== removed);
+        this.persistBanks();
+        this.render();
+      };
       this.render();
+    }
+    persistBanks() {
+      if (!this.banks) return;
+      try {
+        localStorage.setItem(
+          STORAGE + "-banks",
+          JSON.stringify(this.snapshot()),
+        );
+      } catch {
+        this.message(
+          "Banks work for this session; browser saving failed. Export MIDI setup for a backup.",
+        );
+      }
+    }
+    addBank(copy) {
+      if (this.banks.length >= MAX_BANKS)
+        return this.message(
+          "Keep at most 16 mapping banks; export a backup before removing one.",
+        );
+      const name =
+        this.$("midi-bank-name").value.trim().slice(0, 40) ||
+        (copy
+          ? "Copy of " + this.banks.find((b) => b.id === this.activeBank).name
+          : "New bank");
+      let id = "bank-" + Date.now().toString(36);
+      while (this.banks.some((b) => b.id === id)) id += "x";
+      this.banks.push({
+        id,
+        name: name.slice(0, 40),
+        profiles: copy
+          ? JSON.parse(JSON.stringify(this.profiles))
+          : Object.create(null),
+      });
+      this.switchBank(id);
+    }
+    switchBank(id) {
+      const bank = this.banks?.find((b) => b.id === id);
+      if (!bank) return;
+      this.panic();
+      this.learning = null;
+      this.activeBank = id;
+      this.profiles = bank.profiles;
+      this.bindings = (this.profiles[this.profile] || []).map((row) => ({
+        ...row,
+      }));
+      this.persistBanks();
+      this.render();
+      this.message(
+        "MIDI bank: " +
+          bank.name +
+          ". Held notes released; main playback continues.",
+      );
     }
     message(text) {
       this.$("midi-status").textContent = text;
@@ -288,6 +382,7 @@
       } catch {
         this.message("Mapping works for this session; browser saving failed.");
       }
+      this.persistBanks();
     }
     receive(data) {
       const message = decode(data);
@@ -418,6 +513,12 @@
         profiles: JSON.parse(JSON.stringify(this.profiles)),
         sensitivity: this.sensitivity,
         hold: !!this.$("midi-hold").checked,
+        ...(this.banks
+          ? {
+              banks: JSON.parse(JSON.stringify(this.banks)),
+              activeBank: this.activeBank,
+            }
+          : {}),
       };
     }
     validateSetup(raw) {
@@ -457,10 +558,41 @@
           label: String(row.label || "").slice(0, 40),
         }));
       }
+      let banks;
+      if (raw.banks !== undefined) {
+        if (
+          !Array.isArray(raw.banks) ||
+          !raw.banks.length ||
+          raw.banks.length > MAX_BANKS
+        )
+          throw Error("Invalid MIDI banks.");
+        const ids = new Set();
+        banks = raw.banks.map((bank) => {
+          if (
+            !bank ||
+            typeof bank.id !== "string" ||
+            !/^[a-z0-9_-]{1,80}$/i.test(bank.id) ||
+            ids.has(bank.id) ||
+            typeof bank.name !== "string" ||
+            !bank.name.trim() ||
+            bank.name.length > 40
+          )
+            throw Error("Invalid MIDI bank.");
+          ids.add(bank.id);
+          const validated = this.validateSetup({
+            format: raw.format,
+            version: 1,
+            profiles: bank.profiles,
+          });
+          return { id: bank.id, name: bank.name, profiles: validated.profiles };
+        });
+        if (!ids.has(raw.activeBank)) throw Error("Choose a valid MIDI bank.");
+      }
       return {
         format: "mercury-midi-setup",
         version: 1,
         profiles,
+        ...(banks ? { banks, activeBank: raw.activeBank } : {}),
         sensitivity: Number.isFinite(raw.sensitivity)
           ? Math.max(0, Math.min(1, raw.sensitivity))
           : 0.75,
@@ -470,7 +602,11 @@
     applySetup(raw) {
       const data = this.validateSetup(raw);
       this.panic();
-      this.profiles = data.profiles;
+      this.banks = data.banks || [
+        { id: "default", name: "Default", profiles: data.profiles },
+      ];
+      this.activeBank = data.activeBank || "default";
+      this.profiles = this.banks.find((b) => b.id === this.activeBank).profiles;
       this.sensitivity = data.sensitivity;
       this.$("midi-hold").checked = data.hold;
       this.bindings = (this.profiles[this.profile] || []).map((r) => ({
@@ -491,9 +627,24 @@
           "MIDI setup active for this session; browser saving failed.",
         );
       }
+      this.persistBanks();
       this.render();
     }
     render() {
+      if (this.banks) {
+        const picker = this.$("midi-bank-main");
+        picker.replaceChildren();
+        for (const bank of this.banks) {
+          const o = document.createElement("option");
+          o.value = bank.id;
+          o.textContent = bank.name;
+          picker.append(o);
+        }
+        picker.value = this.activeBank;
+        this.$("midi-bank-name").value =
+          this.banks.find((b) => b.id === this.activeBank)?.name || "";
+        this.$("midi-bank-delete").disabled = this.banks.length < 2;
+      }
       const profilePicker = this.$("midi-profile"),
         previous = profilePicker.value;
       profilePicker.replaceChildren();

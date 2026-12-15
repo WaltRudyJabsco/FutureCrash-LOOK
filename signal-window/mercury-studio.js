@@ -265,7 +265,7 @@
         });
         const pick = document.createElement("select");
         pick.setAttribute("aria-label", NAMES[r] + " sound");
-        for (let i = -1; i < 8; i++) {
+        for (let i = -1; i < 16; i++) {
           const o = document.createElement("option");
           o.value = i;
           o.textContent = i < 0 ? "Built-in" : "Sample pad " + (i + 1);

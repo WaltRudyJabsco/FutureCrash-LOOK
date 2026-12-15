@@ -90,3 +90,20 @@ assert.ok(
 console.log(
   "Sample capture: actual stereo PCM, quick tap, release, 8s bound, cancel, silence and buffer transfer passed",
 );
+// The same bounded PCM encoder can capture live input without a loaded record.
+const mic = new Deck({ processorOptions: { captureInput: true } });
+mic.port.onmessage({ data: { type: "capture-start", token: 99 } });
+mic.port.onmessage({ data: { type: "capture-stop", token: 99 } });
+for (let i = 0; i < 45; i++)
+  mic.process(
+    [[new Float32Array(128).fill(0.375)]],
+    [[new Float32Array(128), new Float32Array(128)]],
+  );
+const live = packets.find((p) => p.data.token === 99).data;
+assert.equal(live.frames, 5760);
+assert.equal(live.left[0], 0.375);
+assert.equal(live.right[0], 0.375);
+assert.equal(live.peak, 0.375);
+console.log(
+  "Microphone worklet: mono input becomes stereo PCM with bounded release and complete first band passed",
+);

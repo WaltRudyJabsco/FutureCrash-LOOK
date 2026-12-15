@@ -65,3 +65,17 @@ Each of the four scratch marks keeps its own sound length, release mode,
 scratch pace and human feel. Adjusting these controls updates the selected mark.
 Save marks to record keeps them as reusable defaults; complete projects and
 saved sets preserve their own versions. Older marks keep the current controls.
+
+PERFORMANCE BANKS AND SAMPLING
+Use MIDI to name, duplicate or create mapping banks. Switch the main MIDI bank
+picker or Next bank while playing; held notes release before mappings change.
+Learned changes stay in that bank. Export MIDI setup or save a complete project
+to carry all banks to another browser. Existing controller mappings are retained.
+
+Sample pads now form a 4x4 performance grid. The first eight keep E R T Y U I O P;
+all sixteen support MIDI and touch with velocity. Under Microphone / load sounds,
+load a short audio file into an empty pad or explicitly connect a microphone /
+audio interface. Choose the recording source and hold an empty pad, then release
+to keep it. Input monitoring is off. Disconnect microphone when finished.
+Each pad holds up to eight seconds, supports trimming and travels with complete
+projects. Tape can record Sample pads live; all sixteen are available to drums.

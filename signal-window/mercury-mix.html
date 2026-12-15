@@ -37,6 +37,13 @@
         ><button id="library-open">Record crate</button
         ><button id="mixer-open">Mixer / headphones</button
         ><button id="midi-open">MIDI</button
+        ><label class="midi-bank-switch"
+          >MIDI bank<select
+            id="midi-bank-main"
+            aria-label="MIDI mapping bank"
+          ></select></label
+        ><button id="midi-bank-next" title="Next MIDI mapping bank">
+          Next bank</button
         ><button id="moves-shortcut">Pads ↓</button
         ><button
           id="quick-start-open"
@@ -261,6 +268,46 @@
             Hold an empty pad to record the selected deck. E R T Y U I O P to
             play · Shift-click to clear.
           </p>
+          <div class="sample-inputs">
+            <label
+              >Record from<select id="sample-source">
+                <option value="selected">Selected deck</option>
+                <option value="a">Deck A</option>
+                <option value="b">Deck B</option>
+                <option value="mic">Microphone / interface</option>
+              </select></label
+            >
+            <details>
+              <summary>Microphone / load sounds</summary>
+              <p>
+                Microphone connects only when requested. Monitoring is off to
+                avoid feedback.
+              </p>
+              <label
+                >Audio input<select id="sample-mic-input">
+                  <option value="">Default microphone / interface</option>
+                </select></label
+              ><button id="sample-mic-connect">Connect microphone</button>
+              <label
+                >Load into<select
+                  id="sample-load-pad"
+                  aria-label="Pad to load"
+                ></select
+              ></label>
+              <label class="file-button" role="button" tabindex="0"
+                >Load audio sample<input
+                  id="sample-load-file"
+                  type="file"
+                  accept="audio/*"
+                  hidden
+              /></label>
+              <p>
+                Choose an empty pad; files use up to eight seconds. All 16 pads
+                can be played by touch or MIDI. E R T Y U I O P play the first
+                eight. Record Sample pads on Tape to capture your performance.
+              </p>
+            </details>
+          </div>
           <div id="sample-pads" class="sample-pads"></div>
           <details class="sample-trim">
             <summary>Trim a sample</summary>
@@ -756,6 +803,24 @@
         preset may send different notes; learning the same pad or action
         replaces its previous mapping.
       </p>
+      <fieldset>
+        <legend>Named mapping banks</legend>
+        <label
+          >Bank name<input
+            id="midi-bank-name"
+            maxlength="40"
+            placeholder="Scratches, drums, samples…"
+        /></label>
+        <button id="midi-bank-new">New empty bank</button
+        ><button id="midi-bank-copy">Duplicate bank</button
+        ><button id="midi-bank-rename">Rename bank</button
+        ><button id="midi-bank-delete">Delete bank</button>
+        <p>
+          Switch banks from the main Mix view. Learned changes save to the
+          active bank. Controller profiles stay separate within each bank.
+          Export MIDI setup or save a complete project to keep all banks.
+        </p>
+      </fieldset>
       <label>Saved controller profile<select id="midi-profile"></select></label
       ><button id="midi-use-profile">Use saved profile</button>
       <button id="midi-export">Export MIDI setup</button

@@ -153,6 +153,7 @@ assert.equal(decode([0x90, 128, 1]), null);
         }
       },
     },
+    MercurySampler: { PAD_COUNT: 16 },
     MercuryMoves: {
       moves: [{ key: "a", name: "Baby" }],
       byKey: (key) => ({ key }),

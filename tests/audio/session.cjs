@@ -133,9 +133,11 @@ const tape = {
     },
     pads: {
       ready: Promise.resolve(),
-      slots: [audio],
-      row: () => ({
-        index: 0,
+      slots: Array.from({ length: 16 }, (_, i) =>
+        i === 0 || i === 15 ? audio : null,
+      ),
+      row: (index) => ({
+        index,
         title: "My pad",
         rate: 8000,
         start: 0.1,
@@ -168,6 +170,7 @@ const tape = {
   assert.equal(parsed.meta.set.decks[0].scratchSettings[0].pace, 1.2);
   assert.deepEqual(parsed.samples[0].left, audio.left);
   assert.equal(parsed.samples[0].start, 0.1);
+  assert.deepEqual(parsed.samples[15].left, audio.left);
   assert.equal(parsed.samples[0].end, 0.4);
   assert.equal(parsed.tape.tracks[0].input, "effects");
   assert.deepEqual(parsed.tape.audio[0].right, audio.right);

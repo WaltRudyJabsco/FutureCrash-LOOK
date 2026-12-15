@@ -1642,7 +1642,7 @@ Touching the fader during a scratch phrase takes manual control, so you can cut 
 ## Compact console, record crate and sample pads
 
 The main surface keeps smaller working records, transport, scratch moves,
-eight sample pads and a fixed crossfader together. Open a deck’s **Grid · cues ·
+sixteen sample pads and a fixed crossfader together. Open a deck’s **Grid · cues ·
 loops · effects** to adjust its advanced controls. **Mixer / headphones** opens
 output, cue monitoring and fader preferences; **Controls** holds the detailed
 explanations. Records still rotate and support direct dragging.
@@ -1653,7 +1653,7 @@ tracks. Search by artist or album, open an album, and load a track onto A or B.
 **All tracks** keeps a conventional song search. Missing artwork has a readable
 cover placeholder; sources and files remain in their existing locations.
 
-For the sampler, play or scratch the selected deck and **hold an empty pad**.
+For the sampler, choose **Record from** (selected deck, A, B or microphone), then **hold an empty pad**.
 Release to keep the captured slice, up to eight seconds. **E R T Y U I O P**
 triggers pads 1–8 in both keyboard modes, independently of scratch and fader
 keys. Holding a playback key does not repeatedly fire it; tap again to
@@ -1664,8 +1664,18 @@ the pad to clear. **Stop pads** stops sample playback and finishes any capture.
 
 Pads capture the selected deck before EQ/effects and independently of the
 crossfader. Their playback goes into the master output and mix recording,
-with a separate Pad level control. They do not record the microphone or include
-other sample pads. Silent captures leave the pad empty with an explanation.
+with a separate Pad level control. To record a microphone or audio interface,
+open **Microphone / load sounds**, choose an input and explicitly **Connect
+microphone**. Live monitoring stays off to avoid feedback. Disconnect when
+finished. Changing the input or losing the device cancels its unfinished sample.
+Silent captures leave the pad empty with an explanation.
+
+The sixteen pads form a 4×4 performance grid. All support MIDI and touch;
+the first eight keep their existing keyboard shortcuts. **Load audio sample**
+puts a local drum hit or other sound into the chosen empty pad (48 MB file
+limit; first eight seconds). Erase an occupied pad before replacing it. Trim
+loaded or captured audio as usual. Choose **Sample pads** as a Tape input to
+record a live performance. All sixteen pads can also supply the drum sequencer.
 
 Samples persist locally in this browser’s IndexedDB, separately from set JSON;
 they are not uploaded or synchronized to other browsers. If local saving is
@@ -1754,7 +1764,7 @@ another Fabric node hosts Mercury Mix. Choose an action, press **Learn**, then
 hit a pad/key. For the crossfader, learn a knob or fader sending MIDI CC.
 
 Learnable actions include all scratch keys (including custom Lab assignments),
-eight sample pads, deck selection, four scratch marks, and selected-deck
+sixteen sample pads, deck selection, four scratch marks, and selected-deck
 play/pause, **Dub Space**, **Slip**, and **Reverse**. **Cycle sound length** steps
 through the available lengths and updates the selected scratch mark. Button-only
 controllers can use **Crossfader · deck A / center / deck B**, alongside CC faders. Scratches play one full phrase per pad hit by default; **Hold pads
@@ -1764,6 +1774,15 @@ deck plays to record; release to keep up to eight seconds, just like the pointer
 Learning consumes the assigning hit and never records. Disabling or disconnecting
 MIDI, changing inputs, or losing focus cancels an unfinished MIDI capture. MIDI channel is part of the
 mapping, so another channel does not accidentally trigger the same action.
+
+**Named mapping banks:** use the name field in MIDI to create an empty bank,
+duplicate the current bank, rename or delete one. Learning updates the active
+bank. Use **MIDI bank** or **Next bank** in the main Mix view to switch during a
+performance; held notes release first. Each bank keeps separate controller
+profiles, so the same hardware pad can trigger a scratch in one bank and a drum
+sample in another. MIDI setup exports and complete projects include all named
+banks and the selected bank. Older setup files open as a Default bank. Browser
+storage keeps banks on this site; no device permission is enabled by loading one.
 
 Mappings are browser-local per controller name/manufacturer. They restore after
 choosing that controller again; access is never requested or enabled on page
