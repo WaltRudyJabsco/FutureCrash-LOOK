@@ -2865,7 +2865,7 @@ const midi = new MercuryMidi.MercuryMidi({
       id: "scratch:" + move.key,
       name: "Scratch · " + move.name,
     })),
-    ...Array.from({ length: 8 }, (_, i) => ({
+    ...Array.from({ length: MercurySampler.PAD_COUNT }, (_, i) => ({
       id: "sample:" + i,
       name: "Sample pad " + (i + 1),
     })),
@@ -3247,7 +3247,7 @@ async function buildCompleteProject(includeMusic, allowMissing = false) {
     if (records.defaults.has(key))
       defaults.push({ key, marks: records.defaults.get(key) });
   const sampleRows = [];
-  for (let i = 0; i < 8; i++)
+  for (let i = 0; i < MercurySampler.PAD_COUNT; i++)
     if (pads.slots[i]) {
       const row = pads.row(i),
         left = "pad-" + i + "-left",
@@ -3297,7 +3297,7 @@ async function readCompleteProject(file) {
     !Array.isArray(meta.defaults) ||
     meta.defaults.length > 68 ||
     !Array.isArray(meta.samples) ||
-    meta.samples.length > 8 ||
+    meta.samples.length > MercurySampler.PAD_COUNT ||
     !parts.has("studio")
   )
     throw Error("Invalid project components.");
@@ -3365,13 +3365,13 @@ async function readCompleteProject(file) {
       file: blob ? new File([blob], row.localName, { type: blob.type }) : null,
     });
   }
-  const samples = Array(8).fill(null);
+  const samples = Array(MercurySampler.PAD_COUNT).fill(null);
   for (const row of meta.samples) {
     if (
       !row ||
       !Number.isInteger(row.index) ||
       row.index < 0 ||
-      row.index > 7 ||
+      row.index >= MercurySampler.PAD_COUNT ||
       samples[row.index] ||
       !Number.isInteger(row.rate) ||
       row.rate < 8000 ||
@@ -3508,7 +3508,7 @@ async function openCompleteProject(file, recovering = false) {
       warnings.push("This project’s crate selection is session-only.");
     }
     pads.slots = samples;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < MercurySampler.PAD_COUNT; i++) {
       try {
         await pads.store(i, samples[i]);
       } catch {

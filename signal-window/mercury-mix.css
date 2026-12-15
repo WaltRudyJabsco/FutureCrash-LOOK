@@ -2779,3 +2779,26 @@ body {
   width: 100%;
   margin-top: 0.4rem;
 }
+
+/* The performance sampler always follows a 4×4 controller; scratch geometry stays optional. */
+.sample-pads.pad-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.midi-bank-switch,
+.sample-inputs label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.midi-bank-switch select {
+  max-width: 10rem;
+}
+.sample-inputs {
+  margin: 0.6rem 0;
+}
+.sample-inputs details {
+  margin-top: 0.5rem;
+}
+.sample-inputs select {
+  max-width: 100%;
+}

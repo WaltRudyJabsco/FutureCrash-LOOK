@@ -1,9 +1,9 @@
-/* Eight browser-local pads. Capture comes from deck PCM, never a microphone.
+/* Sixteen browser-local pads. Microphone input is explicitly connected, never monitored.
  * IndexedDB keeps samples out of the set JSON and avoids reloading the library. */
 (function (root) {
   "use strict";
   const PAD_KEYS = Object.freeze(["e", "r", "t", "y", "u", "i", "o", "p"]);
-  const PAD_COUNT = 8,
+  const PAD_COUNT = 16,
     MAX_SECONDS = 8;
   class MercurySampler {
     constructor({
@@ -62,13 +62,6 @@
         document.getElementById("sample-pads").append(button);
         this.buttons.push(button);
       }
-      // Keep the optional 3×4 grid honest: these four spaces are not sample slots.
-      for (let i = 0; i < 4; i++) {
-        const space = document.createElement("span");
-        space.className = "pad-space";
-        space.setAttribute("aria-hidden", "true");
-        document.getElementById("sample-pads").append(space);
-      }
       document.getElementById("sample-level").oninput = () => {
         if (this.bus)
           this.bus.gain.setTargetAtTime(
@@ -118,10 +111,195 @@
             );
         };
       }
+      const loadPad = document.getElementById("sample-load-pad");
+      for (let i = 0; i < PAD_COUNT; i++) {
+        for (const picker of [
+          loadPad,
+          document.getElementById("sample-trim-pad"),
+        ]) {
+          if ([...picker.options].some((o) => Number(o.value) === i)) continue;
+          const option = document.createElement("option");
+          option.value = i;
+          option.textContent = "Pad " + (i + 1);
+          picker.append(option);
+        }
+      }
+      document.getElementById("sample-load-file").onchange = async (event) => {
+        const index = Number(loadPad.value),
+          file = event.target.files[0];
+        try {
+          if (file) await this.loadFile(index, file);
+        } catch (error) {
+          this.status(error.message, true);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      document.getElementById("sample-mic-connect").onclick = () =>
+        this.connectMic().catch((error) => this.status(error.message, true));
+      document.getElementById("sample-mic-input").onchange = () => {
+        this.disconnectMic();
+        this.status("Input changed. Connect microphone when ready.");
+      };
+      document.getElementById("sample-source").onchange = () => {
+        if (this.capture) this.cancelCapture();
+      };
+      window.addEventListener("pagehide", () => this.disconnectMic());
       document.getElementById("sample-audition").onclick = () =>
         this.trigger(Number(picker.value)).catch((error) =>
           this.status(error.message, true),
         );
+    }
+    cancelCapture() {
+      if (!this.capture) return;
+      this.capture.deck?.nodes?.source.port.postMessage({
+        type: "capture-cancel",
+      });
+      this.capture = null;
+      this.down.clear();
+      this.render();
+    }
+    async connectMic() {
+      if (this.micDeck) return this.disconnectMic();
+      if (this.micConnecting) return;
+      this.micConnecting = true;
+      const epoch = this.micEpoch || 0;
+      let stream;
+      try {
+        const ctx = await this.ensure();
+        if (!navigator.mediaDevices?.getUserMedia)
+          throw Error(
+            "Microphone requires HTTPS or localhost and browser permission.",
+          );
+        const id = document.getElementById("sample-mic-input").value;
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            ...(id ? { deviceId: { exact: id } } : {}),
+          },
+        });
+        if (epoch !== (this.micEpoch || 0)) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        const input = ctx.createMediaStreamSource(stream);
+        const node = new AudioWorkletNode(ctx, "mercury-deck", {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [2],
+          processorOptions: { captureInput: true },
+        });
+        const muted = ctx.createGain();
+        muted.gain.value = 0;
+        input.connect(node);
+        node.connect(muted);
+        muted.connect(ctx.destination);
+        const deck = {
+          track: { title: "Microphone" },
+          nodes: { source: node },
+        };
+        this.micDeck = deck;
+        this.mic = { stream, input, node, muted };
+        node.port.onmessage = ({ data }) => this.receive(deck, data);
+        stream
+          .getAudioTracks()
+          .forEach((track) => (track.onended = () => this.disconnectMic()));
+        document.getElementById("sample-source").value = "mic";
+        document.getElementById("sample-mic-connect").textContent =
+          "Disconnect microphone";
+        this.status(
+          "Microphone connected, monitoring off. Hold an empty pad to record, release to keep; eight seconds maximum.",
+        );
+        try {
+          const picker = document.getElementById("sample-mic-input");
+          for (const device of await navigator.mediaDevices.enumerateDevices()) {
+            if (
+              device.kind !== "audioinput" ||
+              [...picker.options].some((o) => o.value === device.deviceId)
+            )
+              continue;
+            const option = document.createElement("option");
+            option.value = device.deviceId;
+            option.textContent = device.label || "Audio input";
+            picker.append(option);
+          }
+        } catch {
+          /* Device labels are optional; recording is already available. */
+        }
+      } catch (error) {
+        stream?.getTracks().forEach((t) => t.stop());
+        this.disconnectMic();
+        throw error;
+      } finally {
+        this.micConnecting = false;
+      }
+    }
+    disconnectMic() {
+      this.micEpoch = (this.micEpoch || 0) + 1;
+      if (this.capture?.deck === this.micDeck) this.cancelCapture();
+      const mic = this.mic;
+      this.mic = null;
+      this.micDeck = null;
+      if (mic) {
+        mic.stream.getTracks().forEach((t) => {
+          t.onended = null;
+          t.stop();
+        });
+        mic.input.disconnect();
+        mic.node.disconnect();
+        mic.muted.disconnect();
+        mic.node.port.close();
+      }
+      const button = document.getElementById("sample-mic-connect");
+      if (button) button.textContent = "Connect microphone";
+    }
+    async loadFile(index, file) {
+      await this.ready;
+      if (!Number.isInteger(index) || index < 0 || index >= PAD_COUNT)
+        throw Error("Choose a sample pad.");
+      if (this.slots[index] || this.capture?.index === index)
+        throw Error("Erase that pad before loading a replacement.");
+      if (file.size > 48 * 1024 * 1024)
+        throw Error("Choose an audio file smaller than 48 MB.");
+      const ctx = await this.ensure();
+      const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+      const frames = Math.min(
+        decoded.length,
+        Math.floor(decoded.sampleRate * MAX_SECONDS),
+      );
+      if (!frames) throw Error("This audio file is empty.");
+      if (this.slots[index] || this.capture?.index === index)
+        throw Error("Pad changed while the file loaded. Choose an empty pad.");
+      const row = {
+        index,
+        title: file.name.slice(0, 200),
+        rate: decoded.sampleRate,
+        left: decoded.getChannelData(0).slice(0, frames),
+        right: decoded
+          .getChannelData(decoded.numberOfChannels > 1 ? 1 : 0)
+          .slice(0, frames),
+      };
+      this.slots[index] = row;
+      this.prepare(row, ctx);
+      document.getElementById("sample-trim-pad").value = index;
+      this.render();
+      try {
+        await this.store(index, this.row(index));
+        this.status(
+          "Loaded pad " +
+            (index + 1) +
+            (decoded.duration > MAX_SECONDS
+              ? " · first eight seconds; use Trim to refine."
+              : "."),
+        );
+      } catch {
+        this.status(
+          "Sample loaded for this session; browser saving failed.",
+          true,
+        );
+      }
     }
     async database() {
       if (!this.dbPromise)
@@ -234,7 +412,12 @@
           recording = this.capture?.index === i;
         button.replaceChildren();
         for (const [tag, text] of [
-          ["b", String(i + 1) + " · " + PAD_KEYS[i].toUpperCase()],
+          [
+            "b",
+            String(i + 1) +
+              " · " +
+              (PAD_KEYS[i]?.toUpperCase() || "MIDI / touch"),
+          ],
           ["span", recording ? "Recording…" : slot?.title || "Hold to sample"],
           [
             "small",
@@ -260,9 +443,12 @@
           element.textContent = text;
           button.append(element);
         }
-        button.setAttribute("aria-keyshortcuts", PAD_KEYS[i].toUpperCase());
+        if (PAD_KEYS[i])
+          button.setAttribute("aria-keyshortcuts", PAD_KEYS[i].toUpperCase());
         button.title =
-          PAD_KEYS[i].toUpperCase() + " · trigger sample " + (i + 1);
+          (PAD_KEYS[i]?.toUpperCase() || "MIDI / touch") +
+          " · trigger sample " +
+          (i + 1);
         button.classList.toggle("loaded", !!slot);
         button.classList.toggle("capturing", recording);
         button.classList.toggle("playing", !!slot?.voice);
@@ -271,7 +457,7 @@
           "Sample pad " +
             (i + 1) +
             " (" +
-            PAD_KEYS[i].toUpperCase() +
+            (PAD_KEYS[i]?.toUpperCase() || "MIDI / touch") +
             ")" +
             ": " +
             (recording ? "recording" : slot?.title || "empty; hold to sample"),
@@ -315,7 +501,7 @@
       if (this.capture?.index === index && this.capture.midiToken !== token)
         return;
       if (cancel && this.capture?.index === index) {
-        this.capture.deck.nodes?.source.port.postMessage({
+        this.capture.deck?.nodes?.source.port.postMessage({
           type: "capture-cancel",
         });
         this.capture = null;
@@ -358,9 +544,19 @@
         this.status("Finish the current sample first.");
         return;
       }
-      const deck = this.decks[this.selected()];
-      if (!deck.track) {
-        this.status("Load and play the selected deck before sampling.");
+      const source = document.getElementById("sample-source").value;
+      const deck =
+        source === "mic"
+          ? this.micDeck
+          : this.decks[
+              source === "a" ? 0 : source === "b" ? 1 : this.selected()
+            ];
+      if (!deck?.track) {
+        this.status(
+          source === "mic"
+            ? "Connect microphone before sampling."
+            : "Load and play the source deck before sampling.",
+        );
         return;
       }
       const current = {
@@ -386,8 +582,10 @@
             token: current.token,
           });
         document.getElementById("sample-status").textContent =
-          "Recording deck " +
-          (deck.index ? "B" : "A") +
+          "Recording " +
+          (deck === this.micDeck
+            ? "microphone"
+            : "deck " + (deck.index ? "B" : "A")) +
           " to pad " +
           (index + 1) +
           " · release to keep · 8s maximum";
@@ -401,7 +599,7 @@
       this.down.delete(index);
       if (this.capture?.index !== index) return;
       this.capture.released = true;
-      this.capture.deck.nodes?.source.port.postMessage({
+      this.capture.deck?.nodes?.source.port.postMessage({
         type: "capture-stop",
         token: this.capture.token,
       });
@@ -418,7 +616,7 @@
       if (data.frames < 1 || data.peak < 0.0001) {
         this.render();
         document.getElementById("sample-status").textContent =
-          "No sound captured. Play or scratch the selected deck, then hold an empty pad.";
+          "No sound captured. Check the selected input, then hold an empty pad.";
         return;
       }
       const row = {
@@ -489,7 +687,7 @@
     }
     async clear(index) {
       if (this.capture?.index === index) {
-        this.capture.deck.nodes?.source.port.postMessage({
+        this.capture.deck?.nodes?.source.port.postMessage({
           type: "capture-cancel",
         });
         this.capture = null;
@@ -526,6 +724,7 @@
     );
     return { start, end };
   };
+  MercurySampler.PAD_COUNT = PAD_COUNT;
   MercurySampler.keys = PAD_KEYS;
   MercurySampler.keyIndex = (key, shift = false) => {
     key = String(key).toLowerCase();

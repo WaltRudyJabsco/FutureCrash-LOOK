@@ -26,8 +26,9 @@ function validGesturePoints(points) {
   );
 }
 class MercuryDeck extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
+    this.captureInput = options?.processorOptions?.captureInput === true;
     this.left = null;
     this.right = null;
     this.pos = 0;
@@ -46,7 +47,7 @@ class MercuryDeck extends AudioWorkletProcessor {
     this.gesture = null;
     this.gestureGate = 0;
     this.port.onmessage = ({ data: m }) => {
-      if (m.type === "capture-start" && this.left) {
+      if (m.type === "capture-start" && (this.left || this.captureInput)) {
         this.capture = {
           token: m.token,
           left: new Float32Array(Math.ceil(sampleRate * MAX_PAD_SECONDS)),
@@ -345,6 +346,10 @@ class MercuryDeck extends AudioWorkletProcessor {
           this.playing = false;
           this.pos = Math.max(0, Math.min(length - 1, this.pos));
         }
+      }
+      if (this.captureInput) {
+        a = inputs[0]?.[0]?.[i] || 0;
+        b = (inputs[0]?.[1] || inputs[0]?.[0])?.[i] || 0;
       }
       const capture = this.capture;
       if (capture) {
