@@ -14,6 +14,48 @@ const assetURL = (name) =>
       "/mix/assets/") + name,
     document.baseURI,
   ).href;
+const SCRATCH_STARTERS = Object.freeze([
+  {
+    file: "mercury-scratch-shouts.mp3",
+    title: "Scratch shouts",
+    sounds: ["Yo", "Fresh", "Yeah", "Hit it"],
+  },
+  {
+    file: "mercury-scratch-phrases.mp3",
+    title: "Scratch phrases",
+    sounds: [
+      "Check it out",
+      "Break it down",
+      "Bring the beat in",
+      "Here we go",
+    ],
+  },
+]);
+function starterTrack(index) {
+  const row = SCRATCH_STARTERS[index];
+  if (!row) throw Error("Unknown scratch starter.");
+  return {
+    kind: "starter",
+    starter: index,
+    title: row.title,
+    artist: "Producer Space · CC0 · Mercury edit",
+    audio_url: assetURL(row.file),
+  };
+}
+function starterMarks(index) {
+  const row = SCRATCH_STARTERS[index];
+  return {
+    cues: [0.05, 3.05, 6.05, 9.05],
+    scratchSpans: index ? [0.7, 0.6, 0.75, 0.6] : [0.35, 0.5, 0.4, 0.4],
+    scratchSettings: [0, 1, 2, 3].map((i) => ({
+      release: "finish",
+      pace: i === 1 ? 0.85 : 1,
+      feel: 0.02,
+    })),
+    scratchSlot: 0,
+    note: row.sounds.map((s, i) => i + 1 + ": " + s).join(" · "),
+  };
+}
 const records = new MercurySession.RecordStore();
 let effectsState = MercuryEffects.settings(),
   projectBusy = false,
@@ -1062,7 +1104,8 @@ async function load(deck, track, file = null) {
     if (serial !== deck.serial) return false;
     applyRecordMarks(
       deck,
-      records.defaults.get(MercurySession.recordKey(track)) || {},
+      records.defaults.get(MercurySession.recordKey(track)) ||
+        (track.kind === "starter" ? starterMarks(track.starter) : {}),
     );
     const pending = pendingLocalDecks.get(deck.index);
     if (
@@ -2039,6 +2082,7 @@ function captureSet() {
             localKey: deck.track.localKey,
             annotationKey: deck.track.annotationKey,
             demo: deck.track.demo,
+            starter: deck.track.starter,
           }
         : null,
       recordNote: deck.recordNote || "",
@@ -2183,7 +2227,9 @@ async function openSet(file) {
       track = saved.track;
     const deck = decks[i];
     let loaded = false;
-    if (track?.kind === "demo" && [0, 1].includes(track.demo))
+    if (track?.kind === "starter" && [0, 1].includes(track.starter))
+      loaded = await load(deck, starterTrack(track.starter));
+    else if (track?.kind === "demo" && [0, 1].includes(track.demo))
       loaded = await load(deck, {
         kind: "demo",
         demo: track.demo,
@@ -2621,6 +2667,33 @@ $("audio").onclick = () =>
     .then(() => status("Audio is ready on this device."))
     .catch(fail);
 $("demo").onclick = () => demoSet().catch(fail);
+$("scratch-starters").onclick = () => $("starter-dialog").showModal();
+document.querySelectorAll("[data-starter-load]").forEach(
+  (button) =>
+    (button.onclick = async () => {
+      if (projectBusy) return;
+      const index = Number(button.dataset.starterLoad),
+        target = Number(button.dataset.deck);
+      button.disabled = true;
+      try {
+        if (await load(decks[target], starterTrack(index))) {
+          selectDeck(target);
+          $("starter-dialog").close();
+          status(
+            "Scratch starter ready on deck " +
+              (target ? "B" : "A") +
+              ". Marks 1–4 select: " +
+              SCRATCH_STARTERS[index].sounds.join(" · ") +
+              ". Tap a scratch move to try it.",
+          );
+        }
+      } catch (error) {
+        fail(error);
+      } finally {
+        button.disabled = false;
+      }
+    }),
+);
 $("controls").onclick = () => {
   $("help").showModal();
   clearGestures();
@@ -3316,10 +3389,11 @@ async function readCompleteProject(file) {
     const track = saved.track;
     if (
       track &&
-      (!["local", "fabric", "demo"].includes(track.kind) ||
+      (!["local", "fabric", "demo", "starter"].includes(track.kind) ||
         (track.kind === "local" &&
           !/^local:[a-f0-9]{64}$/.test(track.localKey)) ||
         (track.kind === "demo" && ![0, 1].includes(track.demo)) ||
+        (track.kind === "starter" && ![0, 1].includes(track.starter)) ||
         (track.kind === "fabric" &&
           (typeof track.node !== "string" ||
             track.node.length > 200 ||

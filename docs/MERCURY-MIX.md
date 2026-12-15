@@ -463,3 +463,19 @@ notes/channels; changing those on the hardware does not rewrite the application'
 mapping. Profiles are associated with the controller manufacturer/name. MIDI
 still requires a browser with Web MIDI; these changes do not add native Safari
 or ordinary iOS browser support.
+
+## Offline scratch starter records
+
+**Scratch starters** loads one of two bundled MP3 records onto deck A or B:
+**Shouts** (Yo, Fresh, Yeah, Hit it) or **Phrases** (Check it out, Break it down,
+Bring the beat in, Here we go). Each has four prepared marks, sound lengths,
+release modes, pace and human feel settings. They load stopped and work offline
+in Fabric and standalone builds. Choose a mark, then tap a scratch move.
+
+Change marks as usual, save record defaults explicitly, or retain your edits in
+a set or complete project. Existing defaults take precedence over the prepared
+marks. The picker also offers direct MP3 downloads and credits. These are
+[Producer Space](https://producerspace.com/) vocal recordings under
+[CC0](https://producerspace.com/license), trimmed, normalized and arranged into
+four three-second slots per file. Full source URLs and hashes are in
+`docs/mercury-scratch-sources.json`; the installation includes the credits file.

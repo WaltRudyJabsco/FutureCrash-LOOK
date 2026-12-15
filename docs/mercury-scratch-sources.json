@@ -1,0 +1,87 @@
+{
+  "provider": "Producer Space",
+  "license": "CC0-1.0",
+  "license_url": "https://producerspace.com/license",
+  "mirror_commit": "a117eab0fb5d52872a158ae28dbc23544d664f0f",
+  "processing": "Trimmed leading silence, normalized peaks to 0.82, concatenated into four 3-second slots, encoded MP3 320kbps. Each cue starts at 0.05 seconds within its slot.",
+  "records": [
+    {
+      "file": "mercury-scratch-shouts.mp3",
+      "sha256": "e9386bd9f01d96342019bf2a950e3558a643b71412a436fba1c643b2b50d44b6",
+      "duration": 12,
+      "samples": [
+        {
+          "label": "Yo 1",
+          "cue": 0.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Yo%201.wav",
+          "sha256": "8f3615edcead7ca896fd462e5ad3db108631fe9ee6cc08ea230bb5093a1d3b3d",
+          "trim_start": 0.0054875283446712015,
+          "trim_end": 0.3650113378684807
+        },
+        {
+          "label": "Fresh 1",
+          "cue": 3.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Fresh%201.wav",
+          "sha256": "b8a8d8f8a3e09d6442ccb65022eadf6cc18334f603a2f54c6386dfeb04232b26",
+          "trim_start": 0.017165532879818594,
+          "trim_end": 0.7455102040816326
+        },
+        {
+          "label": "Yeah 1",
+          "cue": 6.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Yeah%201.wav",
+          "sha256": "896bf9a4f23a5ab97268638e36e262089fc7f5d84cab8a4a30fd76425124b892",
+          "trim_start": 0.011133786848072562,
+          "trim_end": 0.563968253968254
+        },
+        {
+          "label": "Hit It 1",
+          "cue": 9.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Hit%20It%201.wav",
+          "sha256": "2416c0ab5db1b32e7b14c039a9099062dfb28b3f7a643d9a9ed4a0e779b2c419",
+          "trim_start": 0.01197278911564626,
+          "trim_end": 0.4034920634920635
+        }
+      ]
+    },
+    {
+      "file": "mercury-scratch-phrases.mp3",
+      "sha256": "58f20697e19d8b870ccb36f31c14204743d0fdcd1ab3758192be45c240905761",
+      "duration": 12,
+      "samples": [
+        {
+          "label": "Check It Out 1",
+          "cue": 0.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Check%20It%20Out%201.wav",
+          "sha256": "928e5d7aac748671a6d434eeb114bbe8862d59c88b2d864e94f91c439872615f",
+          "trim_start": 0.0019501133786848073,
+          "trim_end": 0.6311791383219955
+        },
+        {
+          "label": "Break it Down 1",
+          "cue": 3.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Break%20it%20Down%201.wav",
+          "sha256": "f34e628ca8e8458350ae2e546e11d32257eb692367be85ee51af050165c7fd50",
+          "trim_start": 0.00235827664399093,
+          "trim_end": 0.9103401360544218
+        },
+        {
+          "label": "Bring The Beat In",
+          "cue": 6.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Bring%20The%20Beat%20In.wav",
+          "sha256": "499ea65979d0b4d75b0d7d455a07818f0b7d7c3a2241b3d4790546268d140452",
+          "trim_start": 0.002018140589569161,
+          "trim_end": 0.9394104308390022
+        },
+        {
+          "label": "Here We Go 1",
+          "cue": 9.05,
+          "source": "https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/dvs1/DVS%20-%20Here%20We%20Go%201.wav",
+          "sha256": "4e5fe519a8abd45a9274e15767b2b10189f39102c0376dfafdb019774d64232d",
+          "trim_start": 0.015850340136054422,
+          "trim_end": 0.7220181405895691
+        }
+      ]
+    }
+  ]
+}

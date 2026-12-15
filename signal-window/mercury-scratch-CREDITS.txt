@@ -1,0 +1,19 @@
+Mercury Mix scratch starters
+
+Vocals: Producer Space / Creative Nevada Limited, Dance Vocal Shouts.
+Source: https://producerspace.com/
+License and clearance: https://producerspace.com/license
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Source mirror: https://github.com/neshanjo/strudel-producer-space-samples
+Pinned source commit: a117eab0fb5d52872a158ae28dbc23544d664f0f
+
+Mercury edits: leading silence trimmed, level normalized, four vocal hits placed
+at three-second intervals per record, then encoded as 320kbps MP3. These are
+Producer Space recordings, not the historical Change the Beat master samples.
+
+Shouts: Yo; Fresh; Yeah; Hit It.
+Phrases: Check It Out; Break It Down; Bring The Beat In; Here We Go.
+
+Original source paths and SHA-256 hashes are recorded in the source repository
+at docs/mercury-scratch-sources.json.
