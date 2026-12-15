@@ -79,3 +79,11 @@ audio interface. Choose the recording source and hold an empty pad, then release
 to keep it. Input monitoring is off. Disconnect microphone when finished.
 Each pad holds up to eight seconds, supports trimming and travels with complete
 projects. Tape can record Sample pads live; all sixteen are available to drums.
+
+SCRATCH STARTERS
+Open Scratch starters and choose Shouts or Phrases for deck A or B. Both
+MP3s are included offline. Each has four prepared vocal marks, with its own
+sound length, release, pace and human feel. They load stopped. Play a scratch
+move to perform the selected sound. Edits stay in your project; Save marks to
+record keeps your own defaults. MP3 download links and credits are in the picker.
+Vocals by Producer Space, CC0; edited into short scratch records for Mercury.

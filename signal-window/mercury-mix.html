@@ -34,6 +34,7 @@
       <nav>
         <button id="audio" class="audio-button">Enable audio</button
         ><button id="demo">Demo set</button
+        ><button id="scratch-starters">Scratch starters</button
         ><button id="library-open">Record crate</button
         ><button id="mixer-open">Mixer / headphones</button
         ><button id="midi-open">MIDI</button
@@ -357,6 +358,45 @@
       </footer>
     </main>
     <main id="studio-main" hidden></main>
+    <dialog id="starter-dialog">
+      <form method="dialog">
+        <button class="dialog-close" aria-label="Close scratch starters">
+          Close
+        </button>
+      </form>
+      <h2>Scratch starters</h2>
+      <p>
+        Two offline vocal records. Each comes with four marked sounds and
+        prepared length, release, pace and human feel. Loading replaces the
+        chosen deck; playback stays stopped.
+      </p>
+      <h3>Scratch shouts</h3>
+      <p>1 · Yo / 2 · Fresh / 3 · Yeah / 4 · Hit it</p>
+      <button data-starter-load="0" data-deck="0">Shouts to deck A</button
+      ><button data-starter-load="0" data-deck="1">Shouts to deck B</button>
+      <a href="/mix/assets/mercury-scratch-shouts.mp3" download
+        >Download shouts MP3</a
+      >
+      <h3>Scratch phrases</h3>
+      <p>
+        1 · Check it out / 2 · Break it down / 3 · Bring the beat in / 4 · Here
+        we go
+      </p>
+      <button data-starter-load="1" data-deck="0">Phrases to deck A</button
+      ><button data-starter-load="1" data-deck="1">Phrases to deck B</button>
+      <a href="/mix/assets/mercury-scratch-phrases.mp3" download
+        >Download phrases MP3</a
+      >
+      <p>
+        Producer Space vocals · CC0 · trimmed and arranged for Mercury Mix.
+        <a
+          href="/mix/assets/mercury-scratch-CREDITS.txt"
+          target="_blank"
+          rel="noopener"
+          >Credits and license</a
+        >
+      </p>
+    </dialog>
     <dialog id="mixer-dialog" class="utility-dialog">
       <form method="dialog">
         <button class="dialog-close">Close mixer</button>

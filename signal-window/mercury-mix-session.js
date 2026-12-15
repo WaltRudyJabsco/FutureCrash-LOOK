@@ -43,7 +43,9 @@
     if (
       typeof track?.annotationKey === "string" &&
       track.annotationKey.length < 700 &&
-      /^(fabric:|local:[a-f0-9]{64}$|demo:[01]$)/.test(track.annotationKey)
+      /^(fabric:|local:[a-f0-9]{64}$|demo:[01]$|starter:[01]$)/.test(
+        track.annotationKey,
+      )
     )
       return track.annotationKey;
     if (track?.kind === "local" && /^local:[a-f0-9]{64}$/.test(track.localKey))
@@ -56,6 +58,8 @@
           String(track.id || "").slice(0, 300),
         ])
       );
+    if (track?.kind === "starter" && [0, 1].includes(track.starter))
+      return "starter:" + track.starter;
     if (track?.kind === "demo" && [0, 1].includes(track.demo))
       return "demo:" + track.demo;
     return null;
