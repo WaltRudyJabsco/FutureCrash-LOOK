@@ -498,8 +498,7 @@
       if (index === undefined) return;
       this.midiDown.delete(token);
       if ([...this.midiDown.values()].includes(index)) return;
-      if (this.capture?.index === index && this.capture.midiToken !== token)
-        return;
+      if (this.capture?.index === index && !this.capture.midiToken) return;
       if (cancel && this.capture?.index === index) {
         this.capture.deck?.nodes?.source.port.postMessage({
           type: "capture-cancel",

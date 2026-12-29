@@ -276,7 +276,7 @@ with an arrow marks a new location. Selecting a mark does not start the deck.
 
 Open **MIDI → Enable MIDI**, approve the browser's MIDI request, and select the
 input. The controller connects to the machine running the browser, even if
-another Fabric node hosts Mercury Mix. Choose an action, press **Learn**, then
+another Fabric node hosts Mercury Mix. Choose an action, press **Learn another trigger**, then
 hit a pad/key. For the crossfader, learn a knob or fader sending MIDI CC.
 
 Learnable actions include all scratch keys (including custom Lab assignments),
@@ -304,8 +304,12 @@ Mappings are browser-local per controller name/manufacturer. They restore after
 choosing that controller again; access is never requested or enabled on page
 load. Switching inputs, disabling, disconnecting, losing focus, or receiving
 All Notes Off cancels held MIDI scratches/captures without starting playback or
-stopping the main deck. Unlearn
-removes the selected action's binding. MIDI input requires browser Web MIDI
+stopping the main deck. Each action can have several triggers: learn it on
+additional notes or channels to keep them all. Relearning the same physical
+trigger changes only that trigger. **Remove** on a mapping row deletes just that
+assignment; **Clear action triggers** removes all assignments for the selected
+action. Multiple triggers survive named bank changes, MIDI exports and complete
+projects. MIDI input requires browser Web MIDI
 support on HTTPS or localhost; no microphone, MIDI output, SysEx, clock sync or
 device reprogramming is requested. Controller-specific hardware testing still
 requires connecting and playing the controller.
@@ -455,8 +459,8 @@ Returns feed Main and never their own sends. Choose Effects return as a Tape
 recording source to print the wet sound to an armed track; its input monitoring
 is off. Existing per-deck filter/echo and Tape Space controls remain available.
 
-MIDI shows incoming note/CC, channel and value even for unmapped pads. Relearning
-an action or pad reports replaced mappings. Export MIDI setup / Import MIDI setup
+MIDI shows incoming note/CC, channel and value even for unmapped pads. Learning
+adds a trigger; reassignment of an existing trigger is reported. Export MIDI setup / Import MIDI setup
 backs up mappings independently; Use saved profile deliberately applies a stored
 profile to the selected controller. Controller banks/presets can emit different
 notes/channels; changing those on the hardware does not rewrite the application's
