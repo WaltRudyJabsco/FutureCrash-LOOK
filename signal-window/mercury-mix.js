@@ -410,12 +410,18 @@ function renderMidiHints() {
       button.dataset.sample !== undefined
         ? "sample:" + button.dataset.sample
         : "scratch:" + MercuryMoves.byId(button.dataset.move)?.key;
-    const binding = currentMidiBindings.find((row) => row.action === action);
-    if (!binding) return;
+    const bindings = currentMidiBindings.filter((row) => row.action === action);
+    if (!bindings.length) return;
     const hint = document.createElement("span");
     hint.className = "midi-hint";
-    hint.textContent =
-      binding.label || "Ch " + (binding.channel + 1) + " · " + binding.number;
+    hint.textContent = bindings
+      .map(
+        (binding) =>
+          binding.label ||
+          "Ch " + (binding.channel + 1) + " · " + binding.number,
+      )
+      .join(" / ");
+    hint.title = hint.textContent;
     button.append(hint);
   });
 }

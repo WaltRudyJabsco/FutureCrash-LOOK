@@ -419,24 +419,18 @@
           action: this.learning,
           label: this.$("midi-label").value.trim().slice(0, 40),
         };
-        const replaced = this.bindings.filter(
-          (old) =>
-            old.action === row.action ||
-            (old.type === row.type &&
-              old.channel === row.channel &&
-              old.number === row.number),
-        );
-        this.bindings = this.bindings.filter(
-          (old) =>
-            old.action !== row.action &&
-            !(
-              old.type === row.type &&
-              old.channel === row.channel &&
-              old.number === row.number
-            ),
-        );
-        if (this.bindings.length >= MAX_BINDINGS)
-          return this.message("Mapping bank is full.");
+        // A trigger has one action, but an action can have several triggers.
+        const sameTrigger = (old) =>
+          old.type === row.type &&
+          old.channel === row.channel &&
+          old.number === row.number;
+        const replaced = this.bindings.some(sameTrigger);
+        const remaining = this.bindings.filter((old) => !sameTrigger(old));
+        if (remaining.length >= MAX_BINDINGS)
+          return this.message(
+            "Mapping bank is full. Remove a trigger before adding another.",
+          );
+        this.bindings = remaining;
         this.bindings.push(row);
         this.learning = null;
         this.$("midi-label").value = "";
@@ -448,11 +442,9 @@
             " " +
             (row.type === "note" ? "note " : "CC ") +
             row.number +
-            (replaced.length
-              ? ". Replaced " +
-                replaced.length +
-                " previous mapping(s). Ready to play."
-              : ". Ready to play."),
+            (replaced
+              ? ". Updated this trigger. Other triggers kept."
+              : ". Added trigger. Existing assignments kept."),
         );
         return;
       }
@@ -541,14 +533,11 @@
           rows.some((row) => !validBinding(row, this.actions))
         )
           throw Error("Invalid MIDI mapping.");
-        const addresses = new Set(),
-          actions = new Set();
+        const addresses = new Set();
         for (const row of rows) {
           const a = [row.type, row.channel, row.number].join(":");
-          if (addresses.has(a) || actions.has(row.action))
-            throw Error("Duplicate MIDI mapping.");
+          if (addresses.has(a)) throw Error("Duplicate MIDI mapping.");
           addresses.add(a);
-          actions.add(row.action);
         }
         profiles[key] = rows.map((row) => ({
           type: row.type,
@@ -674,6 +663,19 @@
           (row.label ? " · " + row.label : "") +
           " → " +
           this.api.actions.find((a) => a.id === row.action).name;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.ariaLabel = "Remove " + item.textContent;
+        remove.onclick = () => {
+          this.panic();
+          this.learning = null;
+          this.bindings = this.bindings.filter((binding) => binding !== row);
+          this.persist();
+          this.render();
+          this.message("Removed this trigger. Other assignments kept.");
+        };
+        item.append(remove);
         list.append(item);
       }
       this.api.bindingsChanged?.(this.bindings);

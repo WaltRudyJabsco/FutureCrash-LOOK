@@ -787,9 +787,9 @@
       >
       <div class="lab-toolbar">
         <label>Action<select id="midi-action"></select></label
-        ><button id="midi-learn">Learn</button
+        ><button id="midi-learn">Learn another trigger</button
         ><button id="midi-cancel">Cancel learn</button
-        ><button id="midi-forget">Unlearn action</button>
+        ><button id="midi-forget">Clear action triggers</button>
       </div>
       <label
         >Controller button label (optional)<input
@@ -840,8 +840,10 @@
       </p>
       <p>
         Mappings target the selected deck. A controller's different bank or
-        preset may send different notes; learning the same pad or action
-        replaces its previous mapping.
+        preset may send different notes. Learn another trigger keeps existing
+        triggers for that action. Relearning the same physical trigger changes
+        only its assignment. Remove deletes one row; Clear action triggers
+        removes every trigger for the selected action.
       </p>
       <fieldset>
         <legend>Named mapping banks</legend>
