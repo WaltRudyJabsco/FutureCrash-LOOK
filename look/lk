@@ -22081,6 +22081,7 @@ _COMMANDS = [
     ("lk gtnw", "", "meta", "Global Thermonuclear War alias"),
     # Config/meta
     ("lk photo", "[--output-dir DIR]", "media", "Camera preview, source picker and QR scanner; save photos to Pictures/LOOK Photos and LK Clip"),
+    ("lk lounge", "[--host signal|albert] [--url] [--local]", "media", "Open Fabric Lounge: Quest room with Museum, Gypsy, Theater and voice Signal"),
     ("lk mix", "[--host signal|albert] [--url]", "media", "Mercury Mix: browser turntables, shared fader, touch and keyboard performance"),
     ("lk theater", "[--node NODE] [menu|status|search WORDS|show ID|ticket ID|pause|resume|stop|seek SECONDS|revoke ID]", "media", "Terminal projection room, shared showings and printable admission tickets"),
     ("lk theater ticket", "[ID|--channel] [--hours N] [--qr FILE]", "media", "Issue one revocable movie or channel ticket with optional printable QR"),
@@ -23303,6 +23304,9 @@ def main():
     import clipboard_shelf
     try: clipboard_shelf.ensure_watcher()
     except (OSError,clipboard_shelf.sqlite3.Error): pass
+    if len(sys.argv)>=2 and sys.argv[1] in {'lounge','vr'}:
+        import lounge
+        return lounge.main(sys.argv[2:])
     if len(sys.argv)>=2 and sys.argv[1] in {'mix','mixer','mercury-mix','studio','drums'}:
         import mixer
         return mixer.main((['--view','tape' if sys.argv[1]=='studio' else 'drums'] if sys.argv[1] in {'studio','drums'} else [])+sys.argv[2:])

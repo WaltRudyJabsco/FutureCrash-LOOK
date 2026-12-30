@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#10191f" />
+    <title>Fabric Lounge</title>
+    <link rel="stylesheet" href="/lounge/assets/lounge.css" />
+    <script type="module" src="/lounge/assets/lounge.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="wordmark" href="/lounge"
+        ><span class="orbit">◎</span
+        ><span
+          >Fabric <em>Lounge</em
+          ><small>YOUR COLLECTION. A LITTLE SPACE.</small></span
+        ></a
+      >
+      <nav>
+        <button id="enter-vr" disabled>Checking VR…</button
+        ><button id="view-room">Room</button
+        ><button id="view-controls">Controls</button
+        ><button id="bookmark">Copy bookmark</button><a href="/">Signal</a>
+      </nav>
+    </header>
+    <main>
+      <section id="welcome" class="welcome">
+        <div>
+          <span class="eyebrow">TAKE A SEAT</span>
+          <h1>A small room for a large world.</h1>
+          <p>
+            Paintings to linger with. Moving images. A film. Someone to talk to.
+          </p>
+        </div>
+        <p id="connection" role="status">Connecting to your Fabric…</p>
+      </section>
+      <section id="authorization" hidden>
+        <h2>Welcome to your Fabric</h2>
+        <p>
+          Approve this headset once from a trusted computer. Your bookmark stays
+          the same.
+        </p>
+        <p id="auth-code" role="status"></p>
+        <p id="auth-help"></p>
+        <button id="auth-retry">Check access</button>
+      </section>
+      <section id="stage" aria-label="Lounge room preview">
+        <div id="scene"></div>
+        <div class="room-caption">
+          <span
+            >Seated view · point and trigger in VR · drag to look around in the
+            browser</span
+          ><button id="recenter">Reset preview</button>
+        </div>
+        <p id="room-status" role="status">Your room is getting ready…</p>
+      </section>
+      <div id="panels" class="panels">
+        <section class="panel museum">
+          <div class="section-head">
+            <span class="eyebrow">THE MUSEUM WALL</span
+            ><a href="/museum">Open Museum</a>
+          </div>
+          <div class="media-frame">
+            <img
+              id="museum-image"
+              alt="Artwork from your saved Museum collection"
+              hidden
+            />
+            <p id="museum-empty">Loading saved artworks…</p>
+          </div>
+          <h2 id="museum-title">A place to look closely</h2>
+          <p id="museum-credit"></p>
+          <div class="buttons">
+            <button id="museum-prev">Previous artwork</button
+            ><button id="museum-next">Next artwork</button
+            ><button id="museum-favorite" disabled>Favorite</button
+            ><button id="museum-hold" aria-pressed="true">
+              Start slideshow
+            </button>
+          </div>
+          <p class="status" id="museum-status" role="status"></p>
+        </section>
+        <section class="panel gypsy">
+          <div class="section-head">
+            <span class="eyebrow">GYPSY ASTRONAUT</span
+            ><a href="/gypsy">Open archive</a>
+          </div>
+          <div class="media-frame">
+            <img
+              id="gypsy-image"
+              alt="Saved Gypsy Astronaut animation"
+              hidden
+            />
+            <p id="gypsy-empty">Loading the animation archive…</p>
+          </div>
+          <h2 id="gypsy-title">A window into somewhere else</h2>
+          <div class="buttons">
+            <button id="gypsy-prev">Previous animation</button
+            ><button id="gypsy-next">Next animation</button
+            ><button id="gypsy-hold" aria-pressed="false">
+              Hold animation
+            </button>
+          </div>
+          <p class="status" id="gypsy-status" role="status">
+            A new animation every ten seconds.
+          </p>
+        </section>
+        <section class="panel theater">
+          <div class="section-head">
+            <span class="eyebrow">FABRIC THEATER</span
+            ><a href="/theater">Projection room & tickets</a>
+          </div>
+          <video id="movie" controls playsinline preload="metadata"></video>
+          <h2 id="theater-title">Your seat is ready</h2>
+          <form id="movie-search">
+            <input
+              id="movie-query"
+              type="search"
+              maxlength="160"
+              placeholder="Find a movie"
+              aria-label="Find a movie"
+            /><button>Search</button>
+          </form>
+          <label
+            >Movie<select id="movie-choice">
+              <option value="">Choose from your library</option>
+            </select></label
+          >
+          <div class="buttons">
+            <button id="movie-prev">Previous movie</button
+            ><button id="movie-next">Next movie</button
+            ><button id="movie-play">Play here</button
+            ><button id="movie-back">Back 30s</button
+            ><button id="movie-forward">Forward 30s</button>
+          </div>
+          <p class="status" id="theater-status" role="status">
+            Playback stays in this browser. Start a shared showing in the
+            projection room.
+          </p>
+        </section>
+        <section class="panel signal">
+          <div class="section-head">
+            <span class="eyebrow">SIGNAL · WITH YOU HERE</span
+            ><button id="new-conversation">New conversation</button>
+          </div>
+          <div id="conversation" role="log" aria-live="polite">
+            <p>Ask about the artwork, plan something, or follow a thought.</p>
+          </div>
+          <form id="ask-form">
+            <label for="question">Say something to Signal</label
+            ><textarea
+              id="question"
+              rows="3"
+              maxlength="6000"
+              placeholder="What do you make of this painting?"
+            ></textarea>
+            <div class="buttons">
+              <button id="send-question">Send</button
+              ><button type="button" id="talk">Talk to Signal</button
+              ><button type="button" id="cancel-voice" hidden>
+                Cancel recording
+              </button>
+            </div>
+          </form>
+          <label class="check"
+            ><input id="speak-replies" type="checkbox" checked />Read replies
+            aloud</label
+          ><button id="stop-speaking">Stop speaking</button>
+          <p class="status" id="signal-status" role="status">
+            Microphone off · press Talk to record, then Finish & send.
+          </p>
+        </section>
+      </div>
+      <section class="setup">
+        <h2>One bookmark. Your private room.</h2>
+        <p id="bookmark-url"></p>
+        <p>
+          First connect the headset to your private Fabric network, then open
+          this HTTPS address in the Quest browser and approve its code. Choose
+          Enter VR when available. Microphone permission is requested only when
+          you press Talk; clips go to your local Fabric speech engine.
+        </p>
+        <p>
+          Controller rays select the room buttons. No walking or joystick
+          movement is required. The browser controls work without a headset.
+        </p>
+        <button id="refresh-library">Refresh libraries</button
+        ><a href="/lounge/assets/lounge-three.LICENSE">Three.js license</a>
+      </section>
+    </main>
+    <footer>THE FABRIC / A QUIET PLACE TO SPEND SOME TIME</footer>
+  </body>
+</html>

@@ -3,6 +3,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DST="$HOME/.local/share/albert"
 mkdir -p "$DST"
+install -m 0644 "$SRC/../signal-window/lounge.html" "$SRC/../signal-window/lounge.css" "$SRC/../signal-window/lounge.js" "$SRC/../signal-window/lounge-room.js" "$SRC/../signal-window/lounge-three.module.js" "$SRC/../signal-window/lounge-three.core.js" "$SRC/../signal-window/lounge-three.LICENSE" "$DST/"
 install -m 0644 "$SRC/index.html" "$SRC/VERSION" "$DST/"
 install -m 0644 "$SRC/../signal-window/browser-views.js" "$SRC/../signal-window/fabric.html" "$SRC/../signal-window/fabric-dashboard.js" "$DST/"
 install -m 0755 "$SRC/server.py" "$DST/server.py"
