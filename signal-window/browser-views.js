@@ -49,6 +49,8 @@
       cancel(){try{if(tab&&!tab.closed)tab.close()}catch{}tab=null}
     };
   }
+  function loungeCommand(text){return /^\/(?:lounge|vr)$/i.test(String(text||'').trim())}
+  function openLounge(){const url=new URL('/lounge',root.location.href).href;root.open(url,'_blank','noopener');return url}
   function gypsyCommand(text){return /^\/gypsy$/i.test(String(text||'').trim())}
   function openGypsy(){const url=new URL('/gypsy',root.location.href).href;try{root.open(url,'_blank','noopener')}catch{}return url}
   async function saveCamera(file){
@@ -183,7 +185,7 @@
     try{root.open(url.href,'_blank','noopener')}catch{}
     return url.href;
   }
-  root.FabricBrowserViews={mixCommand,openMix,saveCamera,theaterCommand,openTheater,gypsyCommand,openGypsy,museumCommand,openMuseum,radioAddCommand,addRadio,radioCommand,openRadio,beginImage,imageArtifacts,imageRequest,fabricCommand,openFabric,booksCommand,openBooks,bookQuery,bookMatches,createBookAhead,bookPosition};
+  root.FabricBrowserViews={loungeCommand,openLounge,mixCommand,openMix,saveCamera,theaterCommand,openTheater,gypsyCommand,openGypsy,museumCommand,openMuseum,radioAddCommand,addRadio,radioCommand,openRadio,beginImage,imageArtifacts,imageRequest,fabricCommand,openFabric,booksCommand,openBooks,bookQuery,bookMatches,createBookAhead,bookPosition};
 })(globalThis);
 
 

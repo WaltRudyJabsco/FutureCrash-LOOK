@@ -1,0 +1,373 @@
+:root {
+  color-scheme: dark;
+  --bg: #10191f;
+  --panel: #19262e;
+  --ink: #eee9dc;
+  --muted: #b2bec4;
+  --line: #3a4b53;
+  --brass: #d2b77c;
+  --blue: #8dc4e5;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    sans-serif;
+}
+header {
+  padding: 22px 4vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-top: 3px solid var(--brass);
+  border-bottom: 1px solid var(--line);
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink);
+  text-decoration: none;
+  font:
+    27px Georgia,
+    serif;
+}
+.wordmark em {
+  color: var(--brass);
+  font-style: normal;
+}
+.wordmark small {
+  display: block;
+  margin-top: 5px;
+  font: 10px system-ui;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.orbit {
+  font-size: 43px;
+  color: var(--brass);
+}
+nav,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+main {
+  max-width: 1600px;
+  margin: auto;
+  padding: 0 4vw;
+}
+h1,
+h2 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.1;
+  margin: 10px 0;
+}
+h2 {
+  font-size: 25px;
+  line-height: 1.2;
+}
+a {
+  color: var(--blue);
+  text-underline-offset: 4px;
+}
+p {
+  color: var(--muted);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  background: #14212a;
+  color: var(--ink);
+  border: 1px solid #536671;
+  border-radius: 7px;
+  padding: 10px 14px;
+  min-height: 46px;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  border-color: var(--brass);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+#enter-vr,
+#send-question,
+#talk {
+  background: var(--brass);
+  color: #14212a;
+  border-color: var(--brass);
+}
+.eyebrow {
+  color: var(--brass);
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  font-weight: 600;
+}
+.welcome {
+  padding: 38px 0 25px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+}
+.welcome p {
+  max-width: 47ch;
+}
+.welcome #connection {
+  font-size: 14px;
+  max-width: 30ch;
+}
+#stage {
+  position: relative;
+  height: min(68vh, 650px);
+  min-height: 350px;
+  background: #0c131a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+#scene {
+  height: 100%;
+  width: 100%;
+  touch-action: none;
+}
+#scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.room-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 16px;
+  background: #10191fe8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#room-status {
+  position: absolute;
+  top: 10px;
+  left: 20px;
+  right: 20px;
+  font-size: 14px;
+  pointer-events: none;
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.panel {
+  background: var(--panel);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.section-head a {
+  font-size: 13px;
+}
+.media-frame {
+  height: 290px;
+  display: grid;
+  place-items: center;
+  background: #0b1218;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.media-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.media-frame p {
+  text-align: center;
+  padding: 20px;
+}
+video {
+  width: 100%;
+  height: 290px;
+  background: #080d12;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.status {
+  font-size: 14px;
+  min-height: 22px;
+}
+.theater form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.theater form input {
+  flex: 1;
+  min-width: 0;
+}
+.theater label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.theater select {
+  width: 100%;
+  min-width: 0;
+}
+#conversation {
+  height: 290px;
+  overflow: auto;
+  background: #101a21;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+#conversation p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 18px;
+}
+#conversation strong {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--brass);
+  margin-bottom: 5px;
+}
+#ask-form textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  margin: 8px 0;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 12px 0 0;
+}
+.check input {
+  min-height: 0;
+  accent-color: var(--brass);
+}
+.setup {
+  padding: 25px 0 40px;
+  max-width: 85ch;
+}
+#bookmark-url {
+  color: var(--brass);
+  overflow-wrap: anywhere;
+}
+#authorization {
+  padding: 22px;
+  border: 1px solid var(--brass);
+  border-radius: 9px;
+  margin-bottom: 22px;
+}
+#auth-code {
+  font-size: 32px;
+  color: var(--brass);
+  letter-spacing: 0.1em;
+}
+footer {
+  border-top: 1px solid var(--line);
+  padding: 22px 4vw;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  font-size: 10px;
+}
+body.controls-view #stage {
+  display: none;
+}
+.recording {
+  background: #a84438 !important;
+  color: white !important;
+}
+#signal-status.error,
+.status.error {
+  color: #f2ab99;
+}
+@media (max-width: 760px) {
+  header {
+    align-items: start;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .welcome {
+    display: block;
+    padding-top: 24px;
+  }
+  main {
+    padding: 0 14px;
+  }
+  .panels {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 16px;
+  }
+  #stage {
+    height: 430px;
+    min-height: 300px;
+  }
+  .room-caption span {
+    max-width: 28ch;
+  }
+  .media-frame,
+  video {
+    height: 250px;
+  }
+  nav {
+    gap: 6px;
+  }
+  nav button {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+}

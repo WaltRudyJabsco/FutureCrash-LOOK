@@ -87,6 +87,7 @@ _lk() {
     'lktl:They Live-inspired Fabric PIN curtain'
     'locator-test:Locator self-test'
     'lock:PIN curtain settings and actions (not an OS lock)'
+    'lounge:Open Fabric Lounge — Quest room with Museum, Gypsy, Theater and voice Signal'
     'machine:Machine summary'
     'match:Match/find filesystem content'
     'meaty:Additional routed entry point; see usage details below'
@@ -172,6 +173,7 @@ _lk() {
     'vision:Inspect image with vision model'
     'visualizers:Shared visualizer checklist; Space toggle, Enter save, Esc cancel'
     'voice:Speech settings'
+    'vr:Additional routed entry point; see usage details below'
     'wd:Alias for lk words; offline word desk'
     'web:Keyboard reading desk, terminal browsers and an explicit qutebrowser handoff'
     'why:Explain command resolution'
@@ -571,6 +573,7 @@ _lk_catalog() {
     lktl) flags=('--help'); actions=('gypsy' 'lock' 'setup' 'status' 'unlock') ;;
     locator-test) flags=('--help'); actions=() ;;
     lock) flags=('--help'); actions=('gypsy' 'lock' 'setup' 'status' 'unlock') ;;
+    lounge) flags=('--help' '--host' '--local' '--url'); actions=() ;;
     machine) flags=('--help'); actions=() ;;
     match) flags=('--help'); actions=() ;;
     meaty) flags=('--help'); actions=() ;;
@@ -656,6 +659,7 @@ _lk_catalog() {
     vision) flags=('--all' '--ask' '--display' '--displays' '--every' '--help' '--max-width' '--quality' '--save' '--watch'); actions=('arm' 'screen') ;;
     visualizers) flags=('--help' '--json'); actions=() ;;
     voice) flags=('--help'); actions=() ;;
+    vr) flags=('--help' '--host' '--local' '--url'); actions=() ;;
     wd) flags=('--help'); actions=() ;;
     web) flags=('--browser' '--help' '--native-style'); actions=() ;;
     why) flags=('--help'); actions=() ;;

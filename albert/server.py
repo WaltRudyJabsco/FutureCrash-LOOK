@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Albert 5: quiet browser surface for the local Future Crash Fabric."""
 from __future__ import annotations
+import subprocess
 import json, mimetypes, os, random, urllib.request, urllib.error, importlib.util, threading, time, hashlib, re, sys, secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -603,6 +604,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:return self.send_json(503,{'error':'Fabric node unavailable'})
         path=urlparse(self.path).path
 
+        if path in {'/lounge','/lounge/'} or path.startswith('/lounge/assets/') or path.startswith('/api/lounge/'):
+            if path.startswith('/api/') and not self._require_endpoint('lo.use'):return
+            import lounge_web
+            try:return lounge_web.get(self,NODE)
+            except (OSError,ValueError,KeyError) as exc:return self.send_json(502,{'error':str(exc)})
         if path in {'/mix','/mix/','/api/mix/library','/api/mix/cover'} or path.startswith('/mix/assets/'):
             if not self._require_endpoint('lo.use'):return
             import mixer_web
@@ -705,6 +711,11 @@ class Handler(BaseHTTPRequestHandler):
         if not target.is_file(): return self.send_error(404)
         data=target.read_bytes(); self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(target.name)[0] or 'application/octet-stream'); self.send_header('Cache-Control','no-cache'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_POST(self):
+        if urlparse(self.path).path.startswith('/api/lounge/'):
+            if not self._require_endpoint('lo.use'):return
+            import lounge_web
+            try:return lounge_web.post(self)
+            except (OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:return self.send_json(400,{'error':str(exc)})
         if urlparse(self.path).path=='/api/fabric/update':
             if not self._require_endpoint('lo.use'):return
             import fabric_update

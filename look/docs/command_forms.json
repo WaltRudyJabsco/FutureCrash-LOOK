@@ -1327,6 +1327,12 @@
     "Camera preview, source picker and QR scanner; save photos to Pictures/LOOK Photos and LK Clip"
   ],
   [
+    "lk lounge",
+    "[--host signal|albert] [--url] [--local]",
+    "media",
+    "Open Fabric Lounge: Quest room with Museum, Gypsy, Theater and voice Signal"
+  ],
+  [
     "lk mix",
     "[--host signal|albert] [--url]",
     "media",
@@ -1605,6 +1611,12 @@
   ],
   [
     "lk translation",
+    "[ARGS]",
+    "aliases",
+    "Additional routed entry point; see usage details below"
+  ],
+  [
+    "lk vr",
     "[ARGS]",
     "aliases",
     "Additional routed entry point; see usage details below"
