@@ -77,6 +77,25 @@ install_file() {
     exit 5
   fi
 }
+verify_look_runtime() {
+  # Source-tree imports can hide omitted files on an existing workstation.
+  # Check only installed bytes, without starting the CLI or its services.
+  python3 -I - "$1" <<'PY_LOOK_RUNTIME'
+from pathlib import Path
+import importlib
+import runpy
+import sys
+
+entry = Path(sys.argv[1]).resolve()
+namespace = runpy.run_path(str(entry), run_name="_look_installed_check")
+assert callable(namespace["main"])
+for name in ("book_reader", "book_native", "book_pacing", "capability_context",
+             "command_picker", "print_mxw01", "shortcut_handoff", "task_state", "tool_workflow"):
+    module = importlib.import_module(name)
+    assert Path(module.__file__).resolve().parent == entry.parent, name
+PY_LOOK_RUNTIME
+}
+
 ask() {
   local prompt="$1" default="$2" answer
   if ((NO_OPTIONAL)); then return 1; fi
@@ -361,6 +380,9 @@ install_file "$ROOT/look/look_renderer.py" "$HOME/.local/share/look/look_rendere
 install_file "$ROOT/look/look_ai.py" "$HOME/.local/share/look/look_ai.py"
 install_file "$ROOT/look/memory_learning.py" "$HOME/.local/share/look/memory_learning.py"
 install_file "$ROOT/look/lo_engine.py" "$HOME/.local/share/look/lo_engine.py"
+install_file "$ROOT/look/capability_context.py" "$HOME/.local/share/look/capability_context.py"
+install_file "$ROOT/look/task_state.py" "$HOME/.local/share/look/task_state.py"
+install_file "$ROOT/look/tool_workflow.py" "$HOME/.local/share/look/tool_workflow.py"
 install_file "$ROOT/look/lo_stream.py" "$HOME/.local/share/look/lo_stream.py"
 install_file "$ROOT/look/task_brain.py" "$HOME/.local/share/look/task_brain.py"
 install_file "$ROOT/look/lo_history.py" "$HOME/.local/share/look/lo_history.py"
@@ -380,8 +402,10 @@ install_file "$ROOT/look/screen_shot_gui.py" "$HOME/.local/share/look/screen_sho
 install_file "$ROOT/look/clipboard_image.py" "$HOME/.local/share/look/clipboard_image.py"
 install_file "$ROOT/look/clipboard_items.py" "$HOME/.local/share/look/clipboard_items.py"
 install_file "$ROOT/look/clipboard_shelf.py" "$HOME/.local/share/look/clipboard_shelf.py"
+install_file "$ROOT/look/shortcut_handoff.py" "$HOME/.local/share/look/shortcut_handoff.py"
 install_file "$ROOT/look/notebook_markdown.py" "$HOME/.local/share/look/notebook_markdown.py"
 install_file "$ROOT/look/command_help.py" "$HOME/.local/share/look/command_help.py"
+install_file "$ROOT/look/command_picker.py" "$HOME/.local/share/look/command_picker.py"
 install_file "$ROOT/look/web_desk.py" "$HOME/.local/share/look/web_desk.py"
 install_file "$ROOT/look/transcription.py" "$HOME/.local/share/look/transcription.py"
 install_file "$ROOT/look/docs/command_help.json" "$HOME/.local/share/look/docs/command_help.json"
@@ -403,7 +427,10 @@ install_file "$ROOT/look/book_cover.py" "$HOME/.local/share/look/book_cover.py"
 install_file "$ROOT/look/book_preview.py" "$HOME/.local/share/look/book_preview.py"
 install_file "$ROOT/look/book_speech.py" "$HOME/.local/share/look/book_speech.py"
 install_file "$ROOT/look/book_reader.py" "$HOME/.local/share/look/book_reader.py"
+install_file "$ROOT/look/book_native.py" "$HOME/.local/share/look/book_native.py"
+install_file "$ROOT/look/book_pacing.py" "$HOME/.local/share/look/book_pacing.py"
 install_file "$ROOT/look/print_core.py" "$HOME/.local/share/look/print_core.py"
+install_file "$ROOT/look/print_mxw01.py" "$HOME/.local/share/look/print_mxw01.py"
 install_file "$ROOT/look/print_destinations.py" "$HOME/.local/share/look/print_destinations.py"
 install_file "$ROOT/look/print_details.py" "$HOME/.local/share/look/print_details.py"
 install_file "$ROOT/look/print_desk.py" "$HOME/.local/share/look/print_desk.py"
@@ -469,6 +496,10 @@ run mkdir -p "$HOME/.local/share/look/workflows"
 install_file "$ROOT/look/workflows/sdxl-api.json" "$HOME/.local/share/look/workflows/sdxl-api.json"
 run chmod +x "$HOME/.local/share/look/lk"
 if ((!DRY)); then
+  if ! verify_look_runtime "$HOME/.local/share/look/lk"; then
+    echo "INSTALL ERROR: installed LOOK runtime does not import; dependency error is above" >&2
+    exit 5
+  fi
   ln -sfn "$HOME/.local/share/look/lk" "$HOME/.local/bin/lk"
   # Start the newly installed broker now. The shell hook remains a fallback.
   "$HOME/.local/share/look/lk" ai start >/dev/null 2>&1 || true
